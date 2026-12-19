@@ -41,6 +41,7 @@ export const mockApi: DxdApi = {
   meta: () => req("/meta"),
   listJobs: (f) => req(`/jobs?${qs({ ...f })}`),
   featuredJobs: () => req("/jobs/featured"),
+  references: () => req("/references"),
   getJob: (slug) => req(`/jobs/${slug}`),
   submitApplication: (a) => post("/applications", a),
   sendContact: (c) => post("/contact", c),

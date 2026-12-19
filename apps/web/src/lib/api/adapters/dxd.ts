@@ -10,7 +10,7 @@ import type { DxdApi } from "../types";
 const nope = (name: string) => () => { throw new Error(`DXD API adapter: ${name} not implemented yet`); };
 
 export const dxdApi: DxdApi = {
-  site: nope("site"), meta: nope("meta"), listJobs: nope("listJobs"), featuredJobs: nope("featuredJobs"),
+  site: nope("site"), meta: nope("meta"), listJobs: nope("listJobs"), featuredJobs: nope("featuredJobs"), references: nope("references"),
   getJob: nope("getJob"), submitApplication: nope("submitApplication"), sendContact: nope("sendContact"),
   createWatchdog: nope("createWatchdog"), previewWatchdog: nope("previewWatchdog"), getWatchdog: nope("getWatchdog"),
   confirmWatchdog: nope("confirmWatchdog"), updateWatchdog: nope("updateWatchdog"), cancelWatchdog: nope("cancelWatchdog"),

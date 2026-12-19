@@ -1,9 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import type { Job, Meta } from "@dxd/contract";
+import type { Job, Meta, Reference } from "@dxd/contract";
 import { api } from "../lib/api";
-import { asset, telHref, waHref, useTitle } from "../lib/format";
+import { asset, telHref, waHref, useTitle, topRate } from "../lib/format";
 import { JobCard } from "../components/JobCard";
+import { JobsOverviewMap } from "../components/Map";
+import { ReferenceReel } from "../components/ReferenceReel";
 import { useSite } from "../components/Layout";
 
 export function Home() {
@@ -13,12 +15,27 @@ export function Home() {
   const [jobs, setJobs] = useState<Job[]>([]);
   const [meta, setMeta] = useState<Meta | null>(null);
   const [total, setTotal] = useState(0);
+  const [allJobs, setAllJobs] = useState<Job[]>([]);
+  const [refs, setRefs] = useState<Reference[]>([]);
+  const [sugg, setSugg] = useState<Job[] | null>(null);
+  const [open, setOpen] = useState(false);
   const [q, setQ] = useState(""); const [prof, setProf] = useState(""); const [city, setCity] = useState("");
   useEffect(() => {
     api.featuredJobs().then(setJobs);
     api.meta().then(setMeta);
+    api.references().then(setRefs).catch(() => {});
     api.listJobs({ pageSize: 1 }).then((r) => setTotal(r.total));
+    api.listJobs({ pageSize: 100 }).then((r) => setAllJobs(r.items));
   }, []);
+  // live results while typing (debounced)
+  useEffect(() => {
+    if (!q.trim() && !prof && !city) { setSugg(null); return; }
+    let stale = false;
+    const t = setTimeout(() => {
+      api.listJobs({ pageSize: 6, ...(q.trim() && { q: q.trim() }), ...(prof && { profession: prof }), ...(city && { city }) }).then((r) => { if (!stale) setSugg(r.items); }).catch(() => {});
+    }, 180);
+    return () => { stale = true; clearTimeout(t); };
+  }, [q, prof, city]);
   const go = (e: React.FormEvent) => { e.preventDefault(); nav(`/prace?${new URLSearchParams({ ...(q && { q }), ...(prof && { profession: prof }), ...(city && { city }) })}`); };
   const phone = site?.phoneSk ?? "+421 948 884 804";
   return (
@@ -28,11 +45,19 @@ export function Home() {
           <span className="eyebrow">DXD industrial workforce</span>
           <h1>{site?.heroTitle ?? "Práca v Nemecku pre slovenských remeselníkov"}</h1>
           <p>{site?.heroSubtitle}</p>
-          <form className="search" onSubmit={go}>
-            <input placeholder="Hľadať: elektrikár, zvárač…" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Hľadať" />
+          <form className="search" onSubmit={go} onFocus={() => setOpen(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }} onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}>
+            <input placeholder="Hľadať: elektrikár, zvárač…" value={q} onChange={(e) => { setQ(e.target.value); setOpen(true); }} aria-label="Hľadať" autoComplete="off" />
             <select value={prof} onChange={(e) => setProf(e.target.value)} aria-label="Profesia"><option value="">Všetky profesie</option>{meta?.professions.map((p) => <option key={p.key} value={p.key}>{p.label} ({p.count})</option>)}</select>
             <select value={city} onChange={(e) => setCity(e.target.value)} aria-label="Mesto"><option value="">Celé Nemecko</option>{meta?.cities.map((c) => <option key={c.city} value={c.city}>{c.city}</option>)}</select>
             <button className="btn">Hľadať ponuky</button>
+            {open && sugg && (
+              <div className="sugg" role="listbox">
+                {sugg.length === 0 ? <div className="none">Nič sme nenašli. Skús iné slovo alebo si nastav strážcu ponúk.</div> : sugg.map((j) => (
+                  <Link key={j.id} to={`/prace/${j.slug}`} role="option"><span><b>{j.title}</b><small>{j.location.city}</small></span><em>{topRate(j).amount.toLocaleString("sk-SK")} €{topRate(j).unit === "hour" ? "/hod." : "/mes."}</em></Link>
+                ))}
+                {sugg.length > 0 && <button type="submit" className="all">Zobraziť všetky výsledky →</button>}
+              </div>
+            )}
           </form>
           <div className="stats">
             <div><b>{total}</b><span>aktuálnych ponúk</span></div>
@@ -49,6 +74,18 @@ export function Home() {
             <Link to="/prace" className="btn">Všetky ponuky →</Link>
           </div>
           <div className="grid">{jobs.map((j) => <JobCard key={j.id} job={j} />)}</div>
+        </div>
+      </section>
+
+      <section className="mapsec" id="mapa">
+        {allJobs.length > 0 && <JobsOverviewMap jobs={allJobs} />}
+        <div className="mapov">
+          <div className="wrap">
+            <span className="eyebrow">Mapa ponúk</span>
+            <h2>Kde práve hľadáme ľudí</h2>
+            <p>{allJobs.length} ponúk v {new Set(allJobs.map((j) => j.location.city)).size} mestách Nemecka</p>
+            <Link to="/prace" className="btn">Všetky ponuky →</Link>
+          </div>
         </div>
       </section>
 
@@ -81,11 +118,7 @@ export function Home() {
       <section className="sec alt" id="referencie">
         <div className="wrap">
           <span className="eyebrow">03 / Referencie</span><h2>Skutočná práca, skutoční ľudia</h2>
-          <div className="refs">
-            {[["welding-sparks.jpg", "Zváranie", "Priemyselná výroba, Bavorsko"], ["scaffold-worker.jpg", "Lešenie", "Bytová výstavba, Hamburg"], ["building.jpg", "Montáž", "Administratívna budova, Frankfurt"]].map(([f, t, s]) => (
-              <figure key={f}><img src={asset(`photos/${f}`)} alt={t} loading="lazy" /><figcaption><b>{t}</b><span>{s}</span></figcaption></figure>
-            ))}
-          </div>
+          {refs.length > 0 && <ReferenceReel items={refs} />}
         </div>
       </section>
 

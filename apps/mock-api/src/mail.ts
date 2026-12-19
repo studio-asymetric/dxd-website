@@ -5,7 +5,7 @@ import { uid } from "./util.ts";
  * Mail adapter. Default "log": every email is stored and visible in Admin > Email log.
  * Set EMAIL_PROVIDER=brevo and BREVO_API_KEY to send real mail through Brevo's transactional API.
  */
-const SITE_URL = process.env.PUBLIC_SITE_URL ?? "https://asymmetric.studio/dxd";
+const SITE_URL = process.env.PUBLIC_SITE_URL ?? "https://asymetric.studio/dxd";
 
 export function layout(title: string, body: string) {
   return `<div style="font-family:Arial,sans-serif;background:#f3f5fa;padding:24px">

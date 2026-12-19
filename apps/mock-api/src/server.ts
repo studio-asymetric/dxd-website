@@ -2,7 +2,7 @@ import { serve } from "@hono/node-server";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import type {
-  ApplicationInput, ContactInput, Dashboard, Job, JobFilters, Meta, Paged, SiteSettings, Watchdog, WatchdogInput,
+  ApplicationInput, ContactInput, Dashboard, Job, JobFilters, Meta, Paged, Reference, SiteSettings, Watchdog, WatchdogInput,
 } from "@dxd/contract";
 import { CONTRACT_LABELS } from "@dxd/contract";
 import { PROFESSIONS } from "./data.ts";
@@ -118,6 +118,16 @@ app.get("/jobs", (c) => {
   const res: Paged<Job> = { items: all.slice((page - 1) * pageSize, page * pageSize), total: all.length, page, pageSize };
   return c.json(res);
 });
+
+// Sample reels (invented people, poster images only). Replace with real clips: set videoUrl to an mp4.
+const REFERENCES: Reference[] = [
+  { id: "ref_1", kind: "during", posterUrl: "photos/welder-mask.jpg", workerName: "Martin", profession: "Zvárač MIG/MAG", city: "Mannheim", stay: "5. mesiac", quote: "Dohodnuté bolo všetko, čo mi sľúbili. Faktúra chodí na čas a ubytovanie je pri hale." },
+  { id: "ref_2", kind: "after", posterUrl: "photos/scaffold-tall.jpg", workerName: "Peter", profession: "Lešenár", city: "Hamburg", stay: "8 mesiacov", quote: "Po návrate som si hneď našiel ďalšiu zákazku cez DXD. Nemusel som nič riešiť sám." },
+  { id: "ref_3", kind: "during", posterUrl: "photos/warehouse-jacket.jpg", workerName: "Jozef", profession: "Skladník", city: "Mníchov", stay: "2. mesiac", quote: "Prvýkrát v Nemecku a bál som sa jazyka. Na mieste mi všetko vysvetlili po slovensky." },
+  { id: "ref_4", kind: "after", posterUrl: "photos/welding-workshop.jpg", workerName: "Andrej", profession: "Zvárač oceľových konštrukcií", city: "Norimberg", stay: "1 rok", quote: "Za rok som si odložil viac než za tri doma. Určite by som išiel znova." },
+  { id: "ref_5", kind: "during", posterUrl: "photos/scaffold-worker.jpg", workerName: "Lukáš", profession: "Elektrikár", city: "Rastede", stay: "3. mesiac", quote: "Fotovoltika, poriadne náradie, jasný plán na každý týždeň. Takto má vyzerať práca." },
+];
+app.get("/references", (c) => c.json(REFERENCES));
 
 app.get("/jobs/featured", (c) => c.json(publicJobs().filter((j) => j.featured).slice(0, store.settings.featuredCount)));
 

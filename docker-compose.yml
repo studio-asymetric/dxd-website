@@ -7,9 +7,9 @@ services:
     depends_on: [mock-api]
     restart: unless-stopped
     labels:
-      # Coolify/Traefik: route asymmetric.studio/dxd to this container, ahead of the main site's catch-all.
+      # Coolify/Traefik: route asymetric.studio/dxd to this container, ahead of the main site's catch-all.
       - traefik.enable=true
-      - traefik.http.routers.dxd.rule=Host(`asymmetric.studio`) && PathPrefix(`/dxd`)
+      - traefik.http.routers.dxd.rule=Host(`asymetric.studio`) && PathPrefix(`/dxd`)
       - traefik.http.routers.dxd.priority=100
       - traefik.http.routers.dxd.entrypoints=https
       - traefik.http.routers.dxd.tls=true
@@ -20,7 +20,7 @@ services:
       context: .
       dockerfile: apps/mock-api/Dockerfile
     environment:
-      PUBLIC_SITE_URL: https://asymmetric.studio/dxd
+      PUBLIC_SITE_URL: https://asymetric.studio/dxd
       EMAIL_PROVIDER: ${EMAIL_PROVIDER:-log}
       BREVO_API_KEY: ${BREVO_API_KEY:-}
       PHOTO_SOURCE: ${PHOTO_SOURCE:-local}

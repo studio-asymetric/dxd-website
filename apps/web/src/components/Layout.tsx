@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation, useNavigationType } from "react-router-dom";
 import { api, type PublicSite } from "../lib/api";
 import { asset, telHref, waHref } from "../lib/format";
 
@@ -9,11 +9,44 @@ export function useSite() {
   return s;
 }
 
+/**
+ * Keeps the scroll position on reload and on back/forward, scrolls to the top only on new navigation.
+ * Pages load their data asynchronously, so a restore waits (up to ~3 s) until the page is tall enough.
+ */
+function useScrollMemory() {
+  const loc = useLocation();
+  const type = useNavigationType();
+  const key = `dxd_scroll:${loc.key}`;
+  useEffect(() => { if ("scrollRestoration" in history) history.scrollRestoration = "manual"; }, []);
+  useEffect(() => {
+    // Written on every scroll event (cheap) so the value is never stale or clamped by the next page.
+    const save = () => sessionStorage.setItem(key, String(window.scrollY));
+    window.addEventListener("scroll", save, { passive: true });
+    return () => window.removeEventListener("scroll", save);
+  }, [key]);
+  useEffect(() => {
+    const saved = Number(sessionStorage.getItem(key));
+    // POP = back/forward; the first render after a reload also reuses the stored entry key.
+    if ((type === "POP" || performance.getEntriesByType("navigation").some((n) => (n as PerformanceNavigationTiming).type === "reload")) && saved > 0) {
+      const start = performance.now();
+      let raf = 0;
+      const tryScroll = () => {
+        window.scrollTo(0, saved);
+        if (Math.abs(window.scrollY - saved) > 2 && performance.now() - start < 3000) raf = requestAnimationFrame(tryScroll);
+      };
+      tryScroll();
+      return () => cancelAnimationFrame(raf);
+    }
+    if (!loc.hash) window.scrollTo(0, 0);
+  }, [loc.pathname]); // eslint-disable-line react-hooks/exhaustive-deps
+}
+
 export function Layout() {
   const site = useSite();
   const [open, setOpen] = useState(false);
   const loc = useLocation();
-  useEffect(() => { setOpen(false); if (!loc.hash) window.scrollTo(0, 0); }, [loc.pathname]);
+  useScrollMemory();
+  useEffect(() => { setOpen(false); }, [loc.pathname]);
   useEffect(() => {
     if (loc.hash) setTimeout(() => document.getElementById(loc.hash.slice(1))?.scrollIntoView({ behavior: "smooth" }), 80);
   }, [loc.hash, loc.pathname]);

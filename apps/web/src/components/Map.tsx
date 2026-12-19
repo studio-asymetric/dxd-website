@@ -30,3 +30,37 @@ export function JobsMap({ jobs, onOpen }: { jobs: Job[]; onOpen: (slug: string) 
   }, [jobs, onOpen]);
   return <div ref={el} className="map" style={{ height: 520 }} />;
 }
+
+/** Simple overview map: muted dark basemap, one blue dot per city. Hover shows the city and job count, click opens that city's jobs. */
+export function JobsOverviewMap({ jobs }: { jobs: Job[] }) {
+  const el = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!el.current) return;
+    const map = L.map(el.current, { scrollWheelZoom: false, zoomControl: false, attributionControl: false, dragging: false, doubleClickZoom: false, boxZoom: false, keyboard: false, touchZoom: false });
+    // No tiles: just land shapes (Natural Earth) on a flat background, so no terrain, labels or maritime claims.
+    let gone = false;
+    fetch(`${import.meta.env.BASE_URL}europe-borders.json`).then((r) => r.json()).then((geo) => {
+      if (gone) return;
+      L.geoJSON(geo, {
+        interactive: false,
+        style: (f) => f?.properties?.n === "Germany"
+          ? { color: "#6f8dff", weight: 2, fillColor: "#16275c", fillOpacity: 1 }
+          : { color: "#3a4a78", weight: 1, fillColor: "#0f1b3d", fillOpacity: 1 },
+      }).addTo(map);
+    }).catch(() => {});
+    const byCity = new Map<string, Job[]>();
+    jobs.forEach((j) => { const k = j.location.city; byCity.set(k, [...(byCity.get(k) ?? []), j]); });
+    const pts: L.LatLngExpression[] = [];
+    byCity.forEach((list, city) => {
+      const { lat, lng } = list[0].location;
+      pts.push([lat, lng]);
+      L.marker([lat, lng], { icon: L.divIcon({ className: "", iconSize: [16, 16], iconAnchor: [8, 8], html: '<div class="cdot"></div>' }), title: city })
+        .addTo(map)
+        .bindTooltip(`${city} · ${list.length}`, { direction: "top", offset: [0, -8] })
+        .on("click", () => { window.location.href = `${import.meta.env.BASE_URL}prace?city=${encodeURIComponent(city)}`; });
+    });
+    if (pts.length > 1) map.fitBounds(L.latLngBounds(pts), { padding: [60, 60], maxZoom: 7 }); else map.setView([51.1, 10.4], 6);
+    return () => { gone = true; map.remove(); };
+  }, [jobs]);
+  return <div ref={el} className="map ovmap" role="img" aria-label="Mapa všetkých ponúk" />;
+}

@@ -214,3 +214,21 @@ export const DURATION_LABELS: Record<DurationType, string> = {
   rolling: "Nástup priebežne",
   seasonal: "Sezónne",
 };
+
+/** A short vertical video (reel) with a worker, filmed during or after their stay. videoUrl is optional: without it the poster is shown. */
+export interface Reference {
+  id: string;
+  kind: "during" | "after";
+  /** Vertical 9:16 video, mp4 (H.264), ideally under 15 s and 8 MB. */
+  videoUrl?: string;
+  /** Poster / fallback image, ideally 9:16. */
+  posterUrl: string;
+  workerName: string;
+  profession: string;
+  city: string;
+  /** Free text, for example "8 mesiacov" or "od marca 2025". */
+  stay: string;
+  quote: string;
+  /** Optional link to the job or project the person worked on. */
+  jobSlug?: string;
+}

@@ -1,6 +1,6 @@
 import type {
   Application, ApplicationInput, Connector, ContactInput, ContactMessage, Dashboard, Email, Job, JobFilters, Meta,
-  Paged, SiteSettings, Watchdog, WatchdogInput, AdminUser, JobStatus,
+  Paged, Reference, SiteSettings, Watchdog, WatchdogInput, AdminUser, JobStatus,
 } from "@dxd/contract";
 
 export type PublicSite = Omit<SiteSettings, "brevoApiKeyMasked" | "adminRecipients">;
@@ -13,6 +13,7 @@ export interface DxdApi {
   meta(): Promise<Meta>;
   listJobs(f: JobFilters): Promise<Paged<Job>>;
   featuredJobs(): Promise<Job[]>;
+  references(): Promise<Reference[]>;
   getJob(slug: string): Promise<{ job: Job; similar: Job[] }>;
   submitApplication(a: ApplicationInput): Promise<{ ok: boolean; id: string }>;
   sendContact(c: ContactInput): Promise<{ ok: boolean }>;

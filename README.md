@@ -26,8 +26,8 @@ Default: emails are only logged (Admin > E-maily). Set `EMAIL_PROVIDER=brevo`, `
 ## Photos
 Default: curated DXD photos. Set `PHOTO_SOURCE=pexels` + `PEXELS_API_KEY` or `unsplash` + `UNSPLASH_ACCESS_KEY` for stock photos with credit.
 
-## Deploy (Coolify, ops.asymmetric.studio)
-Docker Compose build pack from this repo. `web` is exposed at `asymmetric.studio/dxd` through the Traefik labels in `docker-compose.yml` (priority 100 so it wins over the main site); `/dxd/api` is proxied to `mock-api` inside the compose network. Data resets on each deploy.
+## Deploy (Coolify, ops.asymetric.studio)
+Docker Compose build pack from this repo. `web` is exposed at `asymetric.studio/dxd` through the Traefik labels in `docker-compose.yml` (priority 100 so it wins over the main site); `/dxd/api` is proxied to `mock-api` inside the compose network. Data resets on each deploy.
 
 ## Fonts
 `apps/web/public/fonts` holds CHANEY Wide (atipofoundry.com, check the licence before public use beyond the demo) and Atkinson Hyperlegible (OFL).

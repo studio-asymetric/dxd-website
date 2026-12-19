@@ -1,7 +1,7 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
 
-// The site lives under /dxd (asymmetric.studio/dxd). The API is reached at /dxd/api,
+// The site lives under /dxd (asymetric.studio/dxd). The API is reached at /dxd/api,
 // proxied in dev to the mock server and in production by the nginx container.
 const base = process.env.VITE_BASE_PATH ?? "/dxd/";
 export default defineConfig({
