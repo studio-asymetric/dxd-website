@@ -45,11 +45,10 @@ export function Home() {
           <span className="eyebrow">DXD industrial workforce</span>
           <h1>{site?.heroTitle ?? "Práca v Nemecku pre slovenských remeselníkov"}</h1>
           <p>{site?.heroSubtitle}</p>
-          <form className="search" onSubmit={go} onFocus={() => setOpen(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }} onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}>
-            <input placeholder="Hľadať: elektrikár, zvárač…" value={q} onChange={(e) => { setQ(e.target.value); setOpen(true); }} aria-label="Hľadať" autoComplete="off" />
-            <select value={prof} onChange={(e) => setProf(e.target.value)} aria-label="Profesia"><option value="">Všetky profesie</option>{meta?.professions.map((p) => <option key={p.key} value={p.key}>{p.label} ({p.count})</option>)}</select>
-            <select value={city} onChange={(e) => setCity(e.target.value)} aria-label="Mesto"><option value="">Celé Nemecko</option>{meta?.cities.map((c) => <option key={c.city} value={c.city}>{c.city}</option>)}</select>
-            <button className="btn">Hľadať ponuky</button>
+          <form className="search sbar" onSubmit={go} onFocus={() => setOpen(true)} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }} onKeyDown={(e) => { if (e.key === "Escape") setOpen(false); }}>
+            <input placeholder="Čo hľadáš? Napríklad: elektrikár, zvárač, Mníchov" value={q} onChange={(e) => { setQ(e.target.value); setOpen(true); }} aria-label="Hľadať" autoComplete="off" />
+            <Link to={`/prace${q ? `?q=${encodeURIComponent(q)}` : ""}`} className="sico" aria-label="Rozšírené hľadanie" title="Rozšírené hľadanie (všetky filtre)"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z" /></svg></Link>
+            <button type="submit" className="sico go" aria-label="Hľadať" title="Hľadať"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><circle cx="11" cy="11" r="7" /><path d="m20 20-3.5-3.5" /></svg></button>
             {open && sugg && (
               <div className="sugg" role="listbox">
                 {sugg.length === 0 ? <div className="none">Nič sme nenašli. Skús iné slovo alebo si nastav strážcu ponúk.</div> : sugg.map((j) => (

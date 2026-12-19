@@ -188,3 +188,7 @@ ul.ck{list-style:none;padding:0;margin:0;display:grid;gap:8px}ul.ck li{padding-l
 .advtags b{display:block;margin-bottom:4px}.advact{display:flex;gap:12px;flex-wrap:wrap;margin-top:6px;border-top:1px solid var(--line);padding-top:18px}
 .btn.big{font-size:18px;padding:16px 28px}
 .active{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 16px;font-weight:700}.active span{margin-right:4px}
+
+/* hero search uses the simple bar */
+.search.sbar{max-width:760px;position:relative;flex-wrap:nowrap}.search.sbar>input{flex:1 1 auto;font-size:19px;padding:18px}
+.search.sbar .sico{flex:0 0 64px;padding:0;display:grid;place-items:center;text-decoration:none}
