@@ -1,0 +1,29 @@
+# Deployed by Coolify (Docker Compose build pack). Public service: web, on /dxd.
+services:
+  web:
+    build:
+      context: .
+      dockerfile: apps/web/Dockerfile
+    depends_on: [mock-api]
+    restart: unless-stopped
+    labels:
+      # Coolify/Traefik: route asymmetric.studio/dxd to this container, ahead of the main site's catch-all.
+      - traefik.enable=true
+      - traefik.http.routers.dxd.rule=Host(`asymmetric.studio`) && PathPrefix(`/dxd`)
+      - traefik.http.routers.dxd.priority=100
+      - traefik.http.routers.dxd.entrypoints=https
+      - traefik.http.routers.dxd.tls=true
+      - traefik.http.routers.dxd.tls.certresolver=letsencrypt
+      - traefik.http.services.dxd.loadbalancer.server.port=80
+  mock-api:
+    build:
+      context: .
+      dockerfile: apps/mock-api/Dockerfile
+    environment:
+      PUBLIC_SITE_URL: https://asymmetric.studio/dxd
+      EMAIL_PROVIDER: ${EMAIL_PROVIDER:-log}
+      BREVO_API_KEY: ${BREVO_API_KEY:-}
+      PHOTO_SOURCE: ${PHOTO_SOURCE:-local}
+      PEXELS_API_KEY: ${PEXELS_API_KEY:-}
+      UNSPLASH_ACCESS_KEY: ${UNSPLASH_ACCESS_KEY:-}
+    restart: unless-stopped

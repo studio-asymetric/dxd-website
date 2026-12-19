@@ -1,0 +1,12 @@
+{
+  "name": "dxd-website-frontend",
+  "private": true,
+  "workspaces": ["apps/*", "packages/*"],
+  "scripts": {
+    "dev": "npm run dev -w @dxd/mock-api & npm run dev -w @dxd/web",
+    "dev:api": "npm run dev -w @dxd/mock-api",
+    "dev:web": "npm run dev -w @dxd/web",
+    "build": "npm run build -w @dxd/web",
+    "typecheck": "npm run typecheck --workspaces --if-present"
+  }
+}
