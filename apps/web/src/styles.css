@@ -173,3 +173,18 @@ ul.ck{list-style:none;padding:0;margin:0;display:grid;gap:8px}ul.ck li{padding-l
 .rnav{position:absolute;top:calc(50% - 30px);width:46px;height:46px;border:0;background:#fff;color:var(--night);font-size:20px;box-shadow:0 6px 18px rgba(0,0,0,.3);cursor:pointer;z-index:4}
 .rnav.prev{left:-12px}.rnav.next{right:-12px}
 @media(max-width:760px){.rnav{display:none}.reel{flex-basis:72vw}}
+
+/* simple search bar + advanced panel on /prace */
+.sbar{display:flex;align-items:stretch;background:#fff;border:2px solid var(--night);margin:6px 0 14px;max-width:880px}
+.sbar input{border:0;font-size:19px;padding:18px 18px;outline:none}.sbar input:focus{outline:none}
+.sbar:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px rgba(0,61,255,.2)}
+.sico{flex:0 0 62px;border:0;border-left:2px solid var(--line);background:#fff;color:var(--night);cursor:pointer;display:grid;place-items:center}
+.sico:hover,.sico.on{background:#e8edff;color:var(--blue)}.sico.go{background:var(--blue);color:#fff;border-left:0}.sico.go:hover{background:#0030cc;color:#fff}
+.adv{background:#fff;border:1px solid var(--line);border-top:4px solid var(--blue);padding:22px;margin:0 0 18px;max-width:880px}
+.advhd{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px}.advhd h3{font-size:22px;text-transform:uppercase}
+.advgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px 18px;margin-bottom:16px}
+.adv label{text-transform:none;letter-spacing:0;font-size:15px;color:var(--ink)}.adv select,.adv input[type=number]{font-size:17px;padding:13px 12px}
+.check.big{font-size:17px;margin:6px 0 16px}.check.big input{width:22px;height:22px}
+.advtags b{display:block;margin-bottom:4px}.advact{display:flex;gap:12px;flex-wrap:wrap;margin-top:6px;border-top:1px solid var(--line);padding-top:18px}
+.btn.big{font-size:18px;padding:16px 28px}
+.active{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 16px;font-weight:700}.active span{margin-right:4px}
