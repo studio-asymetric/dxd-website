@@ -17,7 +17,7 @@ export function Contact() {
         </div>
         <p>{site?.companyName}<br />{site?.address}<br />{site?.email}</p>
       </div>
-      <ApplyBox title="Hľadám prácu" text="Vyber svoju profesiu a nechaj nám číslo. Ozveme sa, keď budeme mať vhodnú zákazku." />
+      <ApplyBox title="Hľadám prácu" text="Vyber svoju profesiu, aj keď pre ňu teraz ponuku nemáme. Ozveme sa, keď budeme mať vhodnú zákazku." />
     </div></div>
   );
 }

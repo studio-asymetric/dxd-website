@@ -3,7 +3,7 @@ import { useLocation, useNavigate, useSearchParams, Link } from "react-router-do
 import type { JobFilters } from "@dxd/contract";
 import { DURATION_LABELS, FEATURES } from "@dxd/contract";
 import { api } from "../lib/api";
-import { useTitle } from "../lib/format";
+import { jobsText, useTitle } from "../lib/format";
 import { useCached } from "../lib/useCached";
 import { JobCard } from "../components/JobCard";
 import { JobsMap } from "../components/Map";
@@ -52,7 +52,7 @@ export function Jobs() {
       <button type="button" className="btn big showres" onClick={showResults}>{res ? `Zobraziť ponuky (${res.total})` : "Zobraziť ponuky"}</button>
       </div>
       <div className="sechd" id="vysledky">
-        <b>{res ? `${res.total} ponúk` : "Načítavam…"}</b>
+        <b>{res ? jobsText(res.total) : "Načítavam…"}</b>
         <div className="tabs" style={{ margin: 0 }}>
           <button className={view === "list" ? "on" : ""} onClick={() => setView("list")}>Zoznam</button>
           <button className={view === "map" ? "on" : ""} onClick={() => setView("map")}>Mapa</button>

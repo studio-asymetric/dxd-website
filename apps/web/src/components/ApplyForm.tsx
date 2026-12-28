@@ -75,7 +75,7 @@ export function GeneralApply() {
   return (
     <section className="sec alt" id="praca">
       <div className="wrap general">
-        <div><h2>Nenašiel si svoju ponuku?</h2><p className="lead">Prihlás sa podľa profesie. Ozveme sa, keď budeme mať vhodnú zákazku.</p></div>
+        <div><h2>Nenašiel si svoju ponuku?</h2><p className="lead">Prihlás sa podľa profesie, aj keď pre ňu teraz ponuku nemáme. Ozveme sa, keď budeme mať vhodnú zákazku.</p></div>
         <ApplyBox title="Hľadám prácu" />
       </div>
     </section>

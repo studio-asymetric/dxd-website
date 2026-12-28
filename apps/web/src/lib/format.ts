@@ -9,9 +9,10 @@ export const rateText = (r: Rate) => `${r.amount.toLocaleString("sk-SK")} ${unit
 export const topRate = (j: Job) => [...j.rates].sort((a, b) => b.amount - a.amount)[0];
 export const hoursText = (j: Job) => `${j.hoursPerWeek}${j.hoursPlus ? "+" : ""} h/týždeň`;
 export const daysBetween = (a: string, b: string) => Math.round((+new Date(b) - +new Date(a)) / 86400000);
-const count = (n: number, one: string, few: string, many: string) => `${n} ${n === 1 ? one : n < 5 ? few : many}`;
+const count = (n: number, one: string, few: string, many: string) => `${n} ${n === 1 ? one : n > 1 && n < 5 ? few : many}`;
 export const weeksText = (n: number) => count(n, "týždeň", "týždne", "týždňov");
 export const monthsText = (n: number) => count(n, "mesiac", "mesiace", "mesiacov");
+export const jobsText = (n: number) => count(n, "ponuka", "ponuky", "ponúk");
 export const startText = (d: Duration) => (d.start ? fmtDate(d.start) : "priebežne");
 /** How long the job runs, in words: "9 týždňov, do 11. 3.", "dlhodobo", "sezónne, 4 mesiace". */
 export const lengthText = (d: Duration) =>

@@ -56,7 +56,7 @@ export function JobDetail() {
         </div>
         <aside id="prihlaska" className="stick apply">
           <div className="applybox">
-            <div className="applyhd"><h3>Mám záujem</h3><p>Nechaj nám číslo, náborár ti zavolá a dohodne s tebou zvyšok.</p></div>
+            <div className="applyhd"><h3>Vyplň prihlášku</h3><p>Nechaj nám číslo, náborár ti zavolá a dohodne s tebou zvyšok.</p></div>
             <ApplyForm key={job.id} job={job} />
             <div className="or">ALEBO ZAVOLAJ</div>
             <div className="callalt">
