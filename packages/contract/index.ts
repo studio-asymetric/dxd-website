@@ -8,10 +8,12 @@
  * Parts of the site that are built but switched off for now. Set to true to bring them back everywhere
  * (menu, footer, job pages, /strazca, admin, e-mails).
  */
-export const FEATURES: { watchdog: boolean; homeMap: boolean } = {
+export const FEATURES: { watchdog: boolean; homeMap: boolean; heroSearch: boolean } = {
   watchdog: false,
   /** Map of cities on the homepage. Even when on, it shows only with more than five offers. */
   homeMap: false,
+  /** Search bar in the homepage hero. The job list keeps its own search. */
+  heroSearch: false,
 };
 
 export type ContractType = "zivnost" | "tpp" | "dohoda" | "brigada" | "agentura";
