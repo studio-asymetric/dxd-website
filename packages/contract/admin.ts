@@ -1,0 +1,40 @@
+/** Types shared by the production API (apps/api) and its admin (apps/web/src/admin/live). */
+import type { AdminUser, Application, DocumentKind, Job, Reference, SiteSettings } from "./index.ts";
+
+export type Role = AdminUser["role"];
+
+/** `setup` appears on the first login: the person scans the QR code before entering the first 6-digit code. */
+export interface LoginResult { step: "code" | "setup"; setup?: { secret: string; qrSvg: string } }
+
+/** What the job form sends. The API adds the id, reference, address, tags and dates. */
+export type JobInput = Pick<Job,
+  "title" | "professionLabel" | "description" | "location" | "rates" | "contractType" | "duration" | "hoursPerWeek" |
+  "hoursPlus" | "positions" | "requirements" | "offers" | "languages" | "accommodation" | "featured" | "recruiter" | "validUntil"
+> & { photoUrl: string; status: "pending" | "approved" };
+
+export type DeliveryState = "off" | "waiting" | "failing" | "delivered";
+export interface AdminApplication extends Pick<Application, "id" | "name" | "phone" | "profession" | "jobTitle" | "jobRef" | "createdAt" | "status" | "adminNote"> {
+  documents: { id: string; kind: DocumentKind; fileName: string; size: number }[];
+  delivery: { state: DeliveryState; attempts: number; lastError?: string; deliveredAt?: string; folderUrl?: string };
+}
+
+export type EditableSettings = Pick<SiteSettings, "companyName" | "phoneSk" | "phoneDe" | "email" | "address" | "heroTitle" | "heroSubtitle" | "featuredCount">;
+
+export interface Overview {
+  jobsPublished: number;
+  applicationsNew: number;
+  applicationsWeek: number;
+  deliveryOn: boolean;
+  deliveriesWaiting: number;
+  deliveriesFailing: number;
+  lastBackupAt: string | null;
+  freeDiskMb: number;
+}
+
+export interface Catalog {
+  professions: string[];
+  cities: { city: string; cityDe: string; region: string; lat: number; lng: number }[];
+  photos: string[];
+}
+
+export type ReferenceInput = Reference extends infer R ? (R extends Reference ? Omit<R, "id" | "sample"> : never) : never;

@@ -78,6 +78,8 @@ export interface Job {
   featured: boolean;
   publishedAt: string;
   recruiter: { name: string; phone: string; whatsapp: boolean };
+  /** Last day the offer is shown (ISO date). Missing means until someone takes it down. */
+  validUntil?: string;
 }
 
 export interface JobFilters {
@@ -106,6 +108,10 @@ export interface Meta {
   contractTypes: { key: ContractType; label: string }[];
 }
 
+/** Documents a person attaches. A form for one job needs all three, the general form only offers the CV. */
+export type DocumentKind = "cv" | "a1" | "tradeLicence";
+export interface DocumentUpload { kind: DocumentKind; fileName: string; base64: string }
+
 export interface ApplicationInput {
   /** Missing for the general form, where the person looks for work in a profession, not for one job. */
   jobId?: string;
@@ -123,11 +129,12 @@ export interface ApplicationInput {
   earliestStart?: string;
   cvFileName?: string;
   cvBase64?: string;
+  documents?: DocumentUpload[];
   note?: string;
   gdpr: boolean;
 }
 
-export interface Application extends Omit<ApplicationInput, "cvBase64"> {
+export interface Application extends Omit<ApplicationInput, "cvBase64" | "documents"> {
   id: string;
   jobTitle: string;
   jobRef: string;

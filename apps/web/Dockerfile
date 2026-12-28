@@ -5,6 +5,7 @@ COPY package.json package-lock.json ./
 COPY packages ./packages
 COPY apps/web/package.json apps/web/
 COPY apps/mock-api/package.json apps/mock-api/
+COPY apps/api/package.json apps/api/
 RUN npm ci --workspace @dxd/web --include-workspace-root
 COPY apps/web apps/web
 ARG VITE_BASE_PATH=/dxd/

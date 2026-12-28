@@ -1,0 +1,10 @@
+/* Only what the production admin adds to the shared admin styles in styles.css. */
+.adm .btn.ghost.dark{color:var(--ink)}.adm .btn.ghost.dark:hover{background:rgba(5,13,31,.06)}
+.adm .fld small{color:var(--mute);font-size:13px}
+.adm .check{align-self:end;padding:8px 0}
+.adm select{min-width:140px}
+.photopick{display:grid;grid-template-columns:repeat(auto-fill,minmax(110px,1fr));gap:8px;margin-bottom:8px}
+.photopick button{aspect-ratio:4/3;border:0;background:var(--line) center/cover;cursor:pointer}
+.photopick button.on{outline:4px solid var(--blue);outline-offset:-4px}
+.photopick button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
+.login details summary{cursor:pointer;font-size:14px}

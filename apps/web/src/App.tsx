@@ -6,7 +6,7 @@ import { Jobs } from "./pages/Jobs";
 import { JobDetail } from "./pages/JobDetail";
 import { Contact, Legal } from "./pages/Contact";
 import { WatchdogPage, WatchdogManage } from "./pages/Watchdog";
-import { AdminRoutes } from "./admin/Admin";
+import { AdminRoutes } from "./admin";
 
 export default function App() {
   return (

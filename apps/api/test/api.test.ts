@@ -1,0 +1,221 @@
+import assert from "node:assert/strict";
+import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
+import { createServer, type Server } from "node:http";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { after, before, test } from "node:test";
+import Database from "better-sqlite3";
+import { deleteOld } from "../src/applications.ts";
+import { createApp } from "../src/app.ts";
+import { Auth, currentStep, totp } from "../src/auth.ts";
+import { backup } from "../src/backup.ts";
+import { loadConfig, type Config } from "../src/config.ts";
+import { openDb } from "../src/db.ts";
+import { Delivery } from "../src/delivery.ts";
+import { cleanName, detectType, FileStore } from "../src/files.ts";
+
+const dir = mkdtempSync(join(tmpdir(), "dxd-api-"));
+const PASSWORD = "correct horse battery";
+const PDF = Buffer.from("%PDF-1.4 test").toString("base64");
+const PHOTO = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(50)]).toString("base64");
+
+// Stands in for the Google script: records what arrives and answers as told.
+let script: Server, scriptAnswer = () => ({ status: 200, body: '{"ok":true,"folderUrl":"https://drive.google.com/x"}' });
+const received: any[] = [];
+let cfg: Config, db: ReturnType<typeof openDb>, files: FileStore, delivery: Delivery, auth: Auth, app: ReturnType<typeof createApp>;
+let cookie = "";
+
+before(async () => {
+  script = createServer((q, s) => { let b = ""; q.on("data", (d) => (b += d)); q.on("end", () => { received.push(JSON.parse(b)); const a = scriptAnswer(); s.statusCode = a.status; s.end(a.body); }); });
+  await new Promise<void>((r) => script.listen(0, "127.0.0.1", r));
+  cfg = {
+    ...loadConfig({ PUBLIC_SITE_URL: "https://test.example", DATA_DIR: join(dir, "data"), BACKUP_DIR: join(dir, "backups") }),
+    appsScript: { url: `http://127.0.0.1:${(script.address() as { port: number }).port}/`, secret: "s3cret" },
+  };
+  db = openDb(cfg.dataDir); files = new FileStore(cfg.dataDir); auth = new Auth(db); delivery = new Delivery(cfg, db, files);
+  await auth.addUser("Owner", "Owner@Example.sk", "owner", PASSWORD);
+  app = createApp({ cfg, db, files, delivery, auth });
+});
+after(() => { script.close(); db.close(); rmSync(dir, { recursive: true }); });
+
+let ipCount = 0;
+const call = (path: string, method = "GET", body?: unknown, headers: Record<string, string> = {}) => app.request(path, {
+  method, body: body === undefined ? undefined : JSON.stringify(body),
+  headers: { "content-type": "application/json", "x-dxd-admin": "1", "x-real-ip": `10.0.0.${++ipCount}`, cookie, ...headers },
+});
+const setCookieOf = (r: Response) => r.headers.get("set-cookie")!.split(";")[0];
+const settle = async () => { for (let i = 0; i < 100 && (db.prepare("SELECT 1 FROM deliveries WHERE attempts = 0").get()); i++) await new Promise((r) => setTimeout(r, 20)); await new Promise((r) => setTimeout(r, 50)); };
+
+const JOB = {
+  title: "Zemné práce", professionLabel: "Pomocný pracovník", description: "Výkopové práce.", photoUrl: "photos/building.jpg",
+  location: { city: "Mníchov", cityDe: "München", region: "Bavorsko", country: "DE", lat: 48.1, lng: 11.5 },
+  rates: [{ role: "Pracovník", amount: 25, unit: "hour", currency: "EUR" }], contractType: "zivnost",
+  duration: { type: "fixed", start: "2027-01-04", end: "2027-03-01" }, hoursPerWeek: 50, hoursPlus: true, positions: 2,
+  requirements: ["Prax v odbore", "Aktívna živnosť", "Formulár A1"], offers: ["Ubytovanie"], languages: [], accommodation: true, featured: false,
+  recruiter: { name: "Dominik", phone: "+421 900 000 000", whatsapp: true }, status: "approved",
+};
+const person = { name: "Ján Skúška", phone: "+421 900 111 222", profession: "Murár", gdpr: true };
+const docs = [{ kind: "cv", fileName: "cv.pdf", base64: PDF }, { kind: "a1", fileName: "a1-1.jpg", base64: PHOTO }, { kind: "a1", fileName: "a1-2.jpg", base64: PHOTO }, { kind: "tradeLicence", fileName: "../../etc/živnosť.exe", base64: PDF }];
+
+test("admin is closed without a full login", async () => {
+  for (const p of ["/admin/applications", "/admin/overview", "/admin/documents/x", "/admin/users", "/admin/jobs"]) assert.equal((await call(p)).status, 401, p);
+  assert.equal((await call("/admin/login", "POST", { email: "owner@example.sk", password: "wrong" })).status, 401);
+  assert.equal((await call("/admin/login", "POST", { email: "nobody@example.sk", password: PASSWORD })).status, 401);
+});
+
+test("login needs password and code, and a code works once", async () => {
+  const r = await call("/admin/login", "POST", { email: "owner@example.sk", password: PASSWORD });
+  const { step, setup } = await r.json() as any;
+  assert.equal(step, "setup"); assert.match(setup.qrSvg, /<svg/);
+  assert.match(r.headers.get("set-cookie")!, /HttpOnly.*Secure.*SameSite=Strict/i);
+  cookie = setCookieOf(r);
+  assert.equal((await call("/admin/applications")).status, 401, "password alone is not enough");
+  assert.equal((await call("/admin/verify", "POST", { code: "abcdef" })).status, 401);
+  const code = totp(setup.secret, currentStep());
+  const ok = await call("/admin/verify", "POST", { code });
+  assert.equal(ok.status, 200);
+  const before = cookie; cookie = setCookieOf(ok);
+  assert.notEqual(before, cookie);
+  assert.equal((await call("/admin/me")).status, 200);
+
+  const again = await call("/admin/login", "POST", { email: "owner@example.sk", password: PASSWORD }, { cookie: "" });
+  const second = await again.json() as any;
+  assert.deepEqual(second, { step: "code" }, "the secret is shown only once");
+  assert.equal((await call("/admin/verify", "POST", { code }, { cookie: setCookieOf(again) })).status, 401, "used code");
+});
+
+test("totp matches the RFC 6238 example", () => assert.equal(totp("GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ", Math.floor(1111111109 / 30)), "081804"));
+
+test("guessing a code ends the attempt; guessing a password is slowed down", async () => {
+  const r = await call("/admin/login", "POST", { email: "owner@example.sk", password: PASSWORD }, { cookie: "" });
+  for (let i = 0; i < 6; i++) await call("/admin/verify", "POST", { code: "xxxxxx" }, { cookie: setCookieOf(r) });
+  assert.match((await (await call("/admin/verify", "POST", { code: "xxxxxx" }, { cookie: setCookieOf(r) })).json() as any).error, /vypršalo/);
+  const last = [];
+  for (let i = 0; i < 11; i++) last.push((await call("/admin/login", "POST", { email: "a@b.sk", password: "nope" }, { "x-real-ip": "9.9.9.9", cookie: "" })).status);
+  assert.equal(last.at(-1), 429);
+});
+
+test("another website cannot act through an open session", async () =>
+  assert.equal((await call("/admin/jobs", "POST", JOB, { "x-dxd-admin": "" })).status, 403));
+
+let job: any;
+test("a job is public only while approved and valid, and keeps its address", async () => {
+  job = await (await call("/admin/jobs", "POST", { ...JOB, status: "pending" })).json();
+  assert.equal((await (await call("/jobs")).json() as any).total, 0);
+  job = await (await call(`/admin/jobs/${job.id}`, "PUT", { ...JOB, title: "Zemné a výkopové práce" })).json();
+  assert.equal(job.slug, "zemne-prace-munchen-1001");
+  assert.equal((await (await call("/jobs?q=vykop")).json() as any).total, 1);
+  assert.equal((await call(`/jobs/${job.slug}`)).status, 200);
+  await call(`/admin/jobs/${job.id}`, "PUT", { ...JOB, validUntil: "2020-01-01" });
+  assert.equal((await call(`/jobs/${job.slug}`)).status, 404);
+  assert.equal((await call("/applications", "POST", { ...person, jobId: job.id, documents: docs })).status, 409);
+  await call(`/admin/jobs/${job.id}`, "PUT", { ...JOB, validUntil: "2099-01-01" });
+  assert.equal((await call(`/jobs/${job.slug}`)).status, 200);
+  for (const bad of [{ rates: [] }, { photoUrl: "https://evil.example/x.jpg" }, { duration: { type: "fixed", start: "2027-03-01", end: "2027-01-01" } }, { title: "" }])
+    assert.equal((await call("/admin/jobs", "POST", { ...JOB, ...bad })).status, 400, JSON.stringify(bad));
+});
+
+test("a job application needs all three documents; the general one does not", async () => {
+  const missing = await call("/applications", "POST", { ...person, jobId: job.id, documents: docs.slice(0, 1) });
+  assert.equal(missing.status, 400);
+  assert.equal((await missing.json() as any).error, "Prilož ešte: Formulár A1, Živnostenský list.");
+  assert.equal((await call("/applications", "POST", { ...person, gdpr: false })).status, 400);
+  assert.equal((await call("/applications", "POST", { ...person, documents: [{ kind: "cv", fileName: "cv.pdf", base64: Buffer.from("<script>").toString("base64") }] })).status, 400);
+  assert.equal(readdirSync(files.documents).length, 0, "a refused application leaves no files");
+  assert.equal((await call("/applications", "POST", { ...person, jobId: job.id, documents: docs })).status, 200);
+  assert.equal((await call("/applications", "POST", person)).status, 200);
+  await settle();
+  assert.equal(received.length, 2);
+  assert.equal(received[0].secret, "s3cret");
+  assert.deepEqual(received[0].files.map((f: any) => [f.kind, f.name]), [["cv", "cv.pdf"], ["a1", "a1-1.jpg"], ["a1", "a1-2.jpg"], ["tradeLicence", "živnosť.pdf"]]);
+  assert.equal(received[0].files[0].base64, PDF);
+});
+
+test("the honeypot answers normally and stores nothing", async () => {
+  assert.equal((await call("/applications", "POST", { ...person, website: "http://spam" })).status, 200);
+  assert.equal((db.prepare("SELECT COUNT(*) n FROM applications").get() as any).n, 2);
+});
+
+test("too large files are refused with a clear sentence", async () => {
+  const big = (mb: number) => Buffer.concat([Buffer.from("%PDF-"), Buffer.alloc(mb * 1024 * 1024)]).toString("base64");
+  const one = await call("/applications", "POST", { ...person, documents: [{ kind: "cv", fileName: "x.pdf", base64: big(10) }] });
+  assert.equal(one.status, 413); assert.match((await one.json() as any).error, /10 MB/);
+  const sum = await call("/applications", "POST", { ...person, documents: [0, 1, 2].map(() => ({ kind: "a1", fileName: "x.pdf", base64: big(7) })) });
+  assert.equal(sum.status, 413); assert.match((await sum.json() as any).error, /20 MB/);
+  const body = await call("/applications", "POST", { ...person, note: "x".repeat(31 * 1024 * 1024) });
+  assert.equal(body.status, 413);
+});
+
+test("one address cannot flood the form", async () => {
+  let last = 0;
+  for (let i = 0; i < 21; i++) last = (await call("/applications", "POST", {}, { "x-real-ip": "8.8.8.8" })).status;
+  assert.equal(last, 429);
+});
+
+test("a failed delivery is kept, shown and repeated until it works", async () => {
+  scriptAnswer = () => ({ status: 200, body: "<html>Google error</html>" });
+  await call("/applications", "POST", { ...person, name: "Peter Neskôr" });
+  await settle();
+  const find = async () => (await (await call("/admin/applications")).json() as any[]).find((a) => a.name === "Peter Neskôr");
+  let a = await find();
+  assert.equal(a.delivery.state, "failing"); assert.equal(a.delivery.attempts, 1);
+  const n = received.length;
+  await delivery.run();
+  assert.equal(received.length, n, "waits before the next attempt");
+  scriptAnswer = () => ({ status: 200, body: '{"ok":true,"folderUrl":"https://drive.google.com/y"}' });
+  await call(`/admin/applications/${a.id}/deliver`, "POST", {});
+  await delivery.run(); await new Promise((r) => setTimeout(r, 100));
+  a = await find();
+  assert.equal(a.delivery.state, "delivered"); assert.equal(a.delivery.folderUrl, "https://drive.google.com/y");
+  await delivery.run();
+  assert.equal(received.length, n + 1, "a delivered application is not sent again");
+});
+
+test("documents download only for an admin; deleting removes them; backup restores", async () => {
+  const list = await (await call("/admin/applications")).json() as any[], a = list.find((x) => x.documents.length === 4), d = a.documents[0];
+  assert.equal((await call(`/admin/documents/${d.id}`, "GET", undefined, { cookie: "" })).status, 401);
+  assert.equal((await call(`/media/${d.id}`)).status, 404);
+  const file = await call(`/admin/documents/${d.id}`);
+  assert.match(file.headers.get("content-disposition")!, /^attachment/);
+  assert.equal(Buffer.from(await file.arrayBuffer()).toString("base64"), PDF);
+
+  const copy = new Database(await backup(cfg, db, files), { readonly: true });
+  assert.equal((copy.prepare("SELECT COUNT(*) n FROM applications").get() as any).n, 3); copy.close();
+  assert.ok(existsSync(join(cfg.backupDir, "documents", d.id)));
+
+  assert.equal((await call(`/admin/applications/${a.id}`, "DELETE")).status, 200);
+  assert.equal((await call(`/admin/documents/${d.id}`)).status, 404);
+  assert.ok(!existsSync(join(files.documents, d.id)));
+  db.prepare("UPDATE deleted_documents SET deleted_at = '2020-01-01'").run();
+  await backup(cfg, db, files);
+  assert.ok(!existsSync(join(cfg.backupDir, "documents", d.id)), "the backup copy goes after the retention period");
+
+  db.prepare("UPDATE applications SET created_at = '2020-01-01T00:00:00.000Z' WHERE name = 'Peter Neskôr'").run();
+  assert.equal(deleteOld(db, files, 365), 1);
+});
+
+test("a recruiter cannot manage users or settings", async () => {
+  const { password, user } = await (await call("/admin/users", "POST", { name: "Nábor", email: "nabor@example.sk", role: "recruiter" })).json() as any;
+  const login = await call("/admin/login", "POST", { email: "nabor@example.sk", password }, { cookie: "" });
+  const code = totp((await login.json() as any).setup.secret, currentStep());
+  const c = setCookieOf(await call("/admin/verify", "POST", { code }, { cookie: setCookieOf(login) }));
+  assert.equal((await call("/admin/applications", "GET", undefined, { cookie: c })).status, 200);
+  assert.equal((await call("/admin/users", "GET", undefined, { cookie: c })).status, 403);
+  assert.equal((await call("/admin/settings", "PUT", {}, { cookie: c })).status, 403);
+  assert.equal((await call(`/admin/users/${user.id}/reset`, "POST", {})).status, 200);
+  assert.equal((await call("/admin/me", "GET", undefined, { cookie: c })).status, 401, "a reset ends open sessions");
+  const owner = (await (await call("/admin/users")).json() as any[]).find((u) => u.role === "owner");
+  assert.equal((await call(`/admin/users/${owner.id}`, "DELETE")).status, 400);
+});
+
+test("settings: missing or half-filled ones stop the start", () => {
+  assert.throws(() => loadConfig({}), /PUBLIC_SITE_URL/);
+  assert.throws(() => loadConfig({ PUBLIC_SITE_URL: "https://x", APPS_SCRIPT_URL: "https://script" }), /APPS_SCRIPT_SECRET/);
+  assert.throws(() => loadConfig({ PUBLIC_SITE_URL: "https://x", ADMIN_EMAIL: "a@b.sk", ADMIN_PASSWORD: "short" }), /12/);
+});
+
+test("file names and types", () => {
+  assert.equal(cleanName("C:\\fakepath\\Môj životopis.pdf", "pdf"), "Môj životopis.pdf");
+  assert.equal(cleanName("..", "jpg"), "dokument.jpg");
+  assert.equal(detectType(Buffer.from("MZ executable")), null);
+});

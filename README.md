@@ -1,10 +1,14 @@
-# DXD website frontend (v1 demo)
+# DXD website
 
-Slovak-language jobs site for DXD s.r.o. (Slovak tradespeople, jobs in Germany) plus a **mock API** and a **mock admin**, so the whole flow can be shown before DXD's real backend exists.
+Slovak-language jobs site for DXD s.r.o. (Slovak tradespeople, jobs in Germany) in two forms: the **demo** at asymetric.studio/dxd, with a mock API and mock admin, and the **production site** for DXD's own server, with a real API and admin.
 
 - `apps/web` – Vite + React + TypeScript site, served under `/dxd`
 - `apps/mock-api` – Hono mock server: 60+ sample jobs, auto-tagging, watchdog matching, email log (Brevo-ready), demo admin
-- `packages/contract` – the TypeScript types both sides share (the API contract we hand to DXD's backend team)
+- `apps/api` – production API: SQLite, private documents, admin with 2FA, delivery to Google, backups
+- `integrations/google-apps-script` – script that puts applications into DXD's sheet and Drive
+- `packages/contract` – the TypeScript types all of them share
+
+Production setup: [docs/deploy.md](docs/deploy.md).
 
 ## Run locally
 ```bash
@@ -22,19 +26,16 @@ To see the homepage with only a few offers, open `/dxd/?ponuky=1` (or any number
 ## References
 Set in `apps/mock-api/src/server.ts`. The projects are real; the reviews are invented samples (`sample: true`, shown with an "Ukážka" label) and must be replaced before launch.
 
-## Swapping the mock for the real API
-The site only calls `api` / `adminApi` from `apps/web/src/lib/api/index.ts`.
-1. Implement the methods in `apps/web/src/lib/api/adapters/dxd.ts`, mapping DXD's fields onto `packages/contract`.
-2. Build with `VITE_API_MODE=dxd`.
-3. Delete `apps/mock-api` and the `/admin` routes (DXD's own admin replaces them).
+## Demo or production
+`VITE_API_MODE` decides at build time: `mock` (default) uses `apps/mock-api` and the demo admin, `dxd` uses `apps/api` and the production admin in `apps/web/src/admin/live`. Tests of the production API: `npm test -w @dxd/api`.
 
-## Email (Brevo)
+## Demo e-mail (Brevo)
 Default: emails are only logged (Admin > E-maily). Set `EMAIL_PROVIDER=brevo`, `BREVO_API_KEY`, `MAIL_FROM` on the mock-api service to send real mail.
 
-## Photos
+## Demo photos
 Default: curated DXD photos. Set `PHOTO_SOURCE=pexels` + `PEXELS_API_KEY` or `unsplash` + `UNSPLASH_ACCESS_KEY` for stock photos with credit.
 
-## Deploy (Coolify, ops.asymetric.studio)
+## Demo deploy (Coolify, ops.asymetric.studio)
 Docker Compose build pack from this repo. `web` is exposed at `asymetric.studio/dxd` through the Traefik labels in `docker-compose.yml` (priority 100 so it wins over the main site); `/dxd/api` is proxied to `mock-api` inside the compose network. Data resets on each deploy.
 
 ## Fonts

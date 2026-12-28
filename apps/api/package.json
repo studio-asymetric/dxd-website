@@ -1,0 +1,28 @@
+{
+  "name": "@dxd/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tsx watch src/server.ts",
+    "start": "tsx src/server.ts",
+    "backup": "tsx src/cli.ts backup",
+    "reset-login": "tsx src/cli.ts reset-login",
+    "test": "node --import tsx --test test/*.test.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@dxd/contract": "*",
+    "@hono/node-server": "^1.19.0",
+    "better-sqlite3": "^12.0.0",
+    "hono": "^4.10.0",
+    "qrcode": "^1.5.4",
+    "tsx": "^4.20.0"
+  },
+  "devDependencies": {
+    "@types/better-sqlite3": "^7.6.0",
+    "@types/node": "^22.0.0",
+    "@types/qrcode": "^1.5.5",
+    "typescript": "^5.9.0"
+  }
+}
