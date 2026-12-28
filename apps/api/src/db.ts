@@ -40,6 +40,8 @@ const MIGRATIONS = [
      token_hash TEXT PRIMARY KEY, user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
      verified INTEGER NOT NULL DEFAULT 0, tries INTEGER NOT NULL DEFAULT 0, expires_at TEXT NOT NULL
    );`,
+  `ALTER TABLE deliveries DROP COLUMN start_sent;
+   ALTER TABLE deliveries ADD COLUMN started_at TEXT;`,
 ];
 
 export function openDb(dataDir: string): Db {
