@@ -3,7 +3,7 @@
 @font-face{font-family:"Atkinson Hyperlegible";font-weight:700;src:url(/fonts/AtkinsonHyperlegible-Bold.ttf) format("truetype");font-display:swap}
 :root{--blue:#003DFF;--night:#050D1F;--white:#fff;--ink:#050D1F;--mute:#5b6577;--line:#e3e7ef;--bg:#f4f6fb;--ok:#0a8f4e;--warn:#c27a00;--bad:#c62828;
 --display:"CHANEY Wide","Archivo Variable",Arial,Helvetica,sans-serif;--body:"Atkinson Hyperlegible",Arial,Helvetica,sans-serif}
-*{box-sizing:border-box}html{scroll-behavior:smooth}
+*{box-sizing:border-box}
 body{margin:0;font-family:var(--body);color:var(--ink);background:#fff;line-height:1.5;font-size:17px}
 h1,h2,h3{font-family:var(--display);font-weight:400;margin:0;line-height:1.1}
 h1,h2{text-transform:uppercase;letter-spacing:.02em;font-weight:700}

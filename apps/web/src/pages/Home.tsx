@@ -1,8 +1,9 @@
 import { useEffect, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import type { Job, Meta, Reference } from "@dxd/contract";
+import type { Job } from "@dxd/contract";
 import { api } from "../lib/api";
 import { asset, telHref, waHref, useTitle, topRate } from "../lib/format";
+import { useCached } from "../lib/useCached";
 import { JobCard } from "../components/JobCard";
 import { JobsOverviewMap } from "../components/Map";
 import { ReferenceReel } from "../components/ReferenceReel";
@@ -12,21 +13,15 @@ export function Home() {
   useTitle("Práca v Nemecku");
   const site = useSite();
   const nav = useNavigate();
-  const [jobs, setJobs] = useState<Job[]>([]);
-  const [meta, setMeta] = useState<Meta | null>(null);
-  const [total, setTotal] = useState(0);
-  const [allJobs, setAllJobs] = useState<Job[]>([]);
-  const [refs, setRefs] = useState<Reference[]>([]);
+  const jobs = useCached("featured", api.featuredJobs).data ?? [];
+  const meta = useCached("meta", api.meta).data;
+  const all = useCached("jobs:all", () => api.listJobs({ pageSize: 100 })).data;
+  const allJobs = all?.items ?? [];
+  const total = all?.total ?? 0;
+  const refs = useCached("references", api.references).data ?? [];
   const [sugg, setSugg] = useState<Job[] | null>(null);
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState(""); const [prof, setProf] = useState(""); const [city, setCity] = useState("");
-  useEffect(() => {
-    api.featuredJobs().then(setJobs);
-    api.meta().then(setMeta);
-    api.references().then(setRefs).catch(() => {});
-    api.listJobs({ pageSize: 1 }).then((r) => setTotal(r.total));
-    api.listJobs({ pageSize: 100 }).then((r) => setAllJobs(r.items));
-  }, []);
   // live results while typing (debounced)
   useEffect(() => {
     if (!q.trim() && !prof && !city) { setSugg(null); return; }
@@ -77,7 +72,7 @@ export function Home() {
       </section>
 
       <section className="mapsec" id="mapa">
-        {allJobs.length > 0 && <JobsOverviewMap jobs={allJobs} />}
+        {allJobs.length > 0 && <JobsOverviewMap jobs={allJobs} onCity={(city) => nav(`/prace?city=${encodeURIComponent(city)}`)} />}
         <div className="mapov">
           <div className="wrap">
             <span className="eyebrow">Mapa ponúk</span>
