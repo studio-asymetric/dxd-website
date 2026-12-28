@@ -3,7 +3,7 @@ import { CONTRACT_LABELS, FEATURES } from "@dxd/contract";
 import { api } from "../lib/api";
 import { fmtDate, hoursText, lengthParts, photoUrl, telHref, unitLabel, useTitle, waHref } from "../lib/format";
 import { useCached } from "../lib/useCached";
-import { ApplyForm } from "../components/ApplyForm";
+import { ApplyForm, GeneralApply } from "../components/ApplyForm";
 import { DurationVisual } from "../components/Duration";
 import { JobMap } from "../components/Map";
 import { JobCard } from "../components/JobCard";
@@ -57,7 +57,7 @@ export function JobDetail() {
         <aside id="prihlaska" className="stick apply">
           <div className="applybox">
             <div className="applyhd"><h3>Mám záujem</h3><p>Nechaj nám číslo, náborár ti zavolá a dohodne s tebou zvyšok.</p></div>
-            <ApplyForm job={job} />
+            <ApplyForm key={job.id} job={job} />
             <div className="or">ALEBO ZAVOLAJ</div>
             <div className="callalt">
               <a href={telHref(job.recruiter.phone)}>{job.recruiter.phone}</a>
@@ -80,6 +80,7 @@ export function JobDetail() {
           {similar.length > 0 && <><h3 className="simhd">Podobné ponuky</h3><div className="grid simgrid">{similar.map((j) => <JobCard key={j.id} job={j} />)}</div></>}
         </div>
       </div>
+      <GeneralApply />
     </>
   );
 }

@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import type { Job } from "@dxd/contract";
 import { api } from "../lib/api";
@@ -8,6 +8,7 @@ const OTHER = "Iná profesia";
 
 /** One form for both ways in: with `job` it applies for that job (profession filled in), without it for work in a profession. */
 export function ApplyForm({ job }: { job?: Job }) {
+  const uid = useId(); // a job page shows two of these forms
   const meta = useCached("meta", api.meta).data;
   const [done, setDone] = useState(false);
   const [err, setErr] = useState("");
@@ -39,18 +40,18 @@ export function ApplyForm({ job }: { job?: Job }) {
   return (
     <form className="form" onSubmit={submit}>
       <input ref={hp} className="hp" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" />
-      <div className="fld"><label htmlFor="ap-prof">Profesia</label>
-        <select id="ap-prof" required value={profession} onChange={(e) => setProfession(e.target.value)}>
+      <div className="fld"><label htmlFor={`${uid}prof`}>Profesia</label>
+        <select id={`${uid}prof`} required value={profession} onChange={(e) => setProfession(e.target.value)}>
           <option value="" disabled>Vyber profesiu</option>
           {options.map((l) => <option key={l}>{l}</option>)}
         </select>
       </div>
-      <div className="fld"><label htmlFor="ap-name">Meno a priezvisko</label><input id="ap-name" name="name" autoComplete="name" required /></div>
-      <div className="fld"><label htmlFor="ap-phone">Telefón</label><input id="ap-phone" name="phone" type="tel" autoComplete="tel" required /></div>
+      <div className="fld"><label htmlFor={`${uid}name`}>Meno a priezvisko</label><input id={`${uid}name`} name="name" autoComplete="name" required /></div>
+      <div className="fld"><label htmlFor={`${uid}phone`}>Telefón</label><input id={`${uid}phone`} name="phone" type="tel" autoComplete="tel" required /></div>
       <div className="fld">
-        <span className="lb" id="ap-cv">Životopis (nepovinné)</span>
+        <span className="lb" id={`${uid}cv`}>Životopis (nepovinné)</span>
         {/* The native file button shows the browser's language, so the input is hidden behind our own label. */}
-        <label className="filepick"><input type="file" accept=".pdf,.doc,.docx" aria-labelledby="ap-cv ap-cvname" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /><b>Vybrať súbor</b><span id="ap-cvname">{file?.name ?? "PDF alebo Word"}</span></label>
+        <label className="filepick"><input type="file" accept=".pdf,.doc,.docx" aria-labelledby={`${uid}cv ${uid}cvname`} onChange={(e) => setFile(e.target.files?.[0] ?? null)} /><b>Vybrať súbor</b><span id={`${uid}cvname`}>{file?.name ?? "PDF alebo Word"}</span></label>
       </div>
       <label className="check"><input type="checkbox" name="gdpr" required /><span>Súhlasím so spracovaním osobných údajov (<Link to="/gdpr" target="_blank">GDPR</Link>)</span></label>
       {err && <div className="msg err" role="alert">{err}</div>}
@@ -66,5 +67,17 @@ export function ApplyBox({ title, text }: { title: string; text?: string }) {
       <div className="applyhd"><h3>{title}</h3>{text && <p>{text}</p>}</div>
       <ApplyForm />
     </div>
+  );
+}
+
+/** Section with the general form, for people who did not find their job: homepage and the end of every job page. */
+export function GeneralApply() {
+  return (
+    <section className="sec alt" id="praca">
+      <div className="wrap general">
+        <div><h2>Nenašiel si svoju ponuku?</h2><p className="lead">Prihlás sa podľa profesie. Ozveme sa, keď budeme mať vhodnú zákazku.</p></div>
+        <ApplyBox title="Hľadám prácu" />
+      </div>
+    </section>
   );
 }

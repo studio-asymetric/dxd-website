@@ -5,7 +5,7 @@ import { FEATURES } from "@dxd/contract";
 import { api } from "../lib/api";
 import { useTitle } from "../lib/format";
 import { useCached } from "../lib/useCached";
-import { ApplyBox } from "../components/ApplyForm";
+import { GeneralApply } from "../components/ApplyForm";
 import { HeroSearch } from "../components/HeroSearch";
 import { JobCard } from "../components/JobCard";
 import { JobsOverviewMap } from "../components/Map";
@@ -73,12 +73,7 @@ export function Home() {
         </section>
       )}
 
-      <section className="sec alt" id="praca">
-        <div className="wrap general">
-          <div><h2>Nenašiel si svoju ponuku?</h2><p className="lead">Prihlás sa podľa profesie. Ozveme sa, keď budeme mať vhodnú zákazku.</p></div>
-          <ApplyBox title="Hľadám prácu" />
-        </div>
-      </section>
+      <GeneralApply />
 
       <section className="sec dark" id="sluzby">
         <div className="wrap">
