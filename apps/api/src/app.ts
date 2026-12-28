@@ -70,7 +70,8 @@ export function createApp({ cfg, db, files, delivery, auth }: { cfg: Config; db:
       if ((body as { website?: unknown } | null)?.website) return c.json({ ok: true, id: uid("app_") });
       const saved = saveApplication(db, files, body);
       void delivery.run();
-      void notify(cfg, `Nová prihláška ${saved.jobRef}`.trim(), saved.jobRef ? `Na ponuku ${saved.jobRef} prišla nová prihláška.` : "Prišla nová všeobecná prihláška.");
+      // The script writes its own e-mail about each application.
+      if (!delivery.on) void notify(cfg, `Nová prihláška ${saved.jobRef}`.trim(), saved.jobRef ? `Na ponuku ${saved.jobRef} prišla nová prihláška.` : "Prišla nová všeobecná prihláška.");
       return c.json({ ok: true, id: saved.id });
     });
 
@@ -123,7 +124,7 @@ export function createApp({ cfg, db, files, delivery, auth }: { cfg: Config; db:
     const o: Overview = {
       jobsPublished: publicJobs(db).length, applicationsNew: apps.filter((a) => a.status === "new").length,
       applicationsWeek: apps.filter((a) => a.createdAt > daysAgo(7)).length, deliveryOn: delivery.on,
-      deliveriesWaiting: apps.filter((a) => a.delivery.state === "waiting").length, deliveriesFailing: apps.filter((a) => a.delivery.state === "failing").length,
+      deliveriesWaiting: apps.filter((a) => a.delivery.state === "waiting").length, deliveriesToCheck: apps.filter((a) => a.delivery.state === "check").length, deliveriesFailing: apps.filter((a) => a.delivery.state === "failing").length,
       lastBackupAt: getValue<string>(db, "lastBackupAt"), freeDiskMb: files.freeMb(),
     };
     return c.json(o);
@@ -157,7 +158,14 @@ export function createApp({ cfg, db, files, delivery, auth }: { cfg: Config; db:
       b.adminNote === undefined ? old.admin_note : text(b.adminNote, "Poznámka", 2000, false), id);
     return c.json({ ok: true });
   });
-  admin.post("/applications/:id/deliver", (c) => { delivery.retryNow(c.req.param("id")); void delivery.run(); return c.json({ ok: true }); });
+  admin.post("/applications/:id/deliver", async (c) => {
+    const id = c.req.param("id");
+    // What to do with one that may already be in the sheet: send it as new, or accept that it is there.
+    const how = oneOf(object(await json(c)).how, "Odoslanie", ["retry", "again", "done"] as const);
+    if (how === "retry") delivery.retryNow(id); else delivery.resolve(id, how);
+    void delivery.run();
+    return c.json({ ok: true });
+  });
   admin.delete("/applications/:id", (c) => { deleteApplication(db, files, c.req.param("id")); return c.json({ ok: true }); });
   admin.get("/documents/:id", (c) => {
     const d = db.prepare("SELECT * FROM documents WHERE id = ?").get(c.req.param("id")) as DocRow | undefined;

@@ -8,12 +8,15 @@ import { daysAgo, now, uid, UserError } from "./util.ts";
 
 const KINDS: Record<DocumentKind, string> = { cv: "Životopis", a1: "Formulár A1", tradeLicence: "Živnostenský list" };
 
+/** The same limit as in DXD's Google script. */
+const MAX_PER_KIND = 5;
+
 export interface AppRow {
   id: string; created_at: string; job_id: string | null; job_title: string; job_ref: string; name: string; phone: string;
   profession: string; extra: string; consent_at: string; status: Application["status"]; admin_note: string;
 }
 export interface DocRow { id: string; application_id: string; kind: DocumentKind; file_name: string; mime: string; size: number }
-interface DeliveryRow { application_id: string; attempts: number; last_error: string | null; delivered_at: string | null; folder_url: string | null }
+interface DeliveryRow { application_id: string; attempts: number; last_error: string | null; delivered_at: string | null; remote_id: string | null; needs_check: number }
 
 function readDocuments(b: Record<string, unknown>) {
   const raw = list(b.documents, "Dokumenty", 15, (d) => object(d, "Dokument"));
@@ -35,12 +38,15 @@ function readDocuments(b: Record<string, unknown>) {
 export function saveApplication(db: Db, files: FileStore, body: unknown): { id: string; jobRef: string } {
   const b = object(body);
   const name = text(b.name, "Meno a priezvisko", 120), phone = text(b.phone, "Telefón", 30), profession = text(b.profession, "Profesia", 80);
-  if (phone.replace(/\D/g, "").length < 7) throw new UserError("Skontroluj telefónne číslo.");
+  if (phone.replace(/\D/g, "").length < 9) throw new UserError("Skontroluj telefónne číslo.");
   if (b.gdpr !== true) throw new UserError("Bez súhlasu so spracovaním údajov prihlášku nevieme prijať.");
   const jobId = text(b.jobId, "Ponuka", 60, false);
   const job = jobId ? findJob(db, jobId) : undefined;
   if (jobId && job?.status !== "approved") throw new UserError("Táto ponuka už nie je aktuálna. Prihlás sa podľa profesie vo všeobecnom formulári.", 409);
+  const ico = text(b.ico, "IČO", 20, !!job).replace(/\s/g, "");
+  if (ico && !/^\d{6,8}$/.test(ico)) throw new UserError("IČO má 6 až 8 číslic.");
   const docs = readDocuments(b);
+  for (const k of Object.keys(KINDS) as DocumentKind[]) if (docs.filter((d) => d.kind === k).length > MAX_PER_KIND) throw new UserError(`${KINDS[k]}: najviac ${MAX_PER_KIND} súborov.`);
   if (job) {
     const missing = (Object.keys(KINDS) as DocumentKind[]).filter((k) => !docs.some((d) => d.kind === k)).map((k) => KINDS[k]);
     if (missing.length) throw new UserError(`Prilož ešte: ${missing.join(", ")}.`);
@@ -48,7 +54,7 @@ export function saveApplication(db: Db, files: FileStore, body: unknown): { id: 
   files.assertSpace();
 
   // Fields the short form does not ask for today are kept if a later form sends them.
-  const extra = Object.fromEntries(["email", "languages", "earliestStart", "note"].map((k) => [k, text(b[k], k, 2000, false)]).filter(([, v]) => v));
+  const extra = Object.fromEntries(["email", "languages", "earliestStart", "note"].map((k) => [k, text(b[k], k, 2000, false)]).concat([["ico", ico]]).filter(([, v]) => v));
   const id = uid("app_"), at = now();
   try {
     for (const d of docs) files.write(files.documents, d.id, d.data);
@@ -76,9 +82,10 @@ export function listApplications(db: Db, deliveryOn: boolean): AdminApplication[
       id: a.id, name: a.name, phone: a.phone, profession: a.profession, jobTitle: a.job_title, jobRef: a.job_ref, createdAt: a.created_at, status: a.status, adminNote: a.admin_note,
       documents: (docs.get(a.id) ?? []).map((x) => ({ id: x.id, kind: x.kind, fileName: x.file_name, size: x.size })),
       delivery: {
-        state: d?.delivered_at ? "delivered" : !deliveryOn ? "off" : d?.last_error ? "failing" : "waiting",
-        attempts: d?.attempts ?? 0, lastError: d?.last_error ?? undefined, deliveredAt: d?.delivered_at ?? undefined, folderUrl: d?.folder_url ?? undefined,
+        state: d?.delivered_at ? "delivered" : !deliveryOn ? "off" : d?.needs_check ? "check" : d?.last_error ? "failing" : "waiting",
+        attempts: d?.attempts ?? 0, lastError: d?.last_error ?? undefined, deliveredAt: d?.delivered_at ?? undefined, number: d?.remote_id ?? undefined,
       },
+      ico: (JSON.parse(a.extra) as { ico?: string }).ico ?? "",
     };
   });
 }

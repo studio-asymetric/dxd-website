@@ -12,10 +12,12 @@ export type JobInput = Pick<Job,
   "hoursPlus" | "positions" | "requirements" | "offers" | "languages" | "accommodation" | "featured" | "recruiter" | "validUntil"
 > & { photoUrl: string; status: "pending" | "approved" };
 
-export type DeliveryState = "off" | "waiting" | "failing" | "delivered";
+/** `check`: the script may already hold this application, so a person decides instead of risking a second row. */
+export type DeliveryState = "off" | "waiting" | "failing" | "check" | "delivered";
 export interface AdminApplication extends Pick<Application, "id" | "name" | "phone" | "profession" | "jobTitle" | "jobRef" | "createdAt" | "status" | "adminNote"> {
   documents: { id: string; kind: DocumentKind; fileName: string; size: number }[];
-  delivery: { state: DeliveryState; attempts: number; lastError?: string; deliveredAt?: string; folderUrl?: string };
+  delivery: { state: DeliveryState; attempts: number; lastError?: string; deliveredAt?: string; number?: string };
+  ico: string;
 }
 
 export type EditableSettings = Pick<SiteSettings, "companyName" | "phoneSk" | "phoneDe" | "email" | "address" | "heroTitle" | "heroSubtitle" | "featuredCount">;
@@ -27,6 +29,7 @@ export interface Overview {
   deliveryOn: boolean;
   deliveriesWaiting: number;
   deliveriesFailing: number;
+  deliveriesToCheck: number;
   lastBackupAt: string | null;
   freeDiskMb: number;
 }

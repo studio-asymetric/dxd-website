@@ -1,6 +1,5 @@
 import assert from "node:assert/strict";
 import { existsSync, mkdtempSync, readdirSync, rmSync } from "node:fs";
-import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, before, test } from "node:test";
@@ -13,24 +12,22 @@ import { loadConfig, type Config } from "../src/config.ts";
 import { openDb } from "../src/db.ts";
 import { Delivery } from "../src/delivery.ts";
 import { cleanName, detectType, FileStore } from "../src/files.ts";
+import { FakeScript } from "./fake-script.ts";
 
 const dir = mkdtempSync(join(tmpdir(), "dxd-api-"));
 const PASSWORD = "correct horse battery";
 const PDF = Buffer.from("%PDF-1.4 test").toString("base64");
 const PHOTO = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(50)]).toString("base64");
 
-// Stands in for the Google script: records what arrives and answers as told.
-let script: Server, scriptAnswer = () => ({ status: 200, body: '{"ok":true,"folderUrl":"https://drive.google.com/x"}' });
-const received: any[] = [];
+const script = new FakeScript();
 let cfg: Config, db: ReturnType<typeof openDb>, files: FileStore, delivery: Delivery, auth: Auth, app: ReturnType<typeof createApp>;
 let cookie = "";
 
 before(async () => {
-  script = createServer((q, s) => { let b = ""; q.on("data", (d) => (b += d)); q.on("end", () => { received.push(JSON.parse(b)); const a = scriptAnswer(); s.statusCode = a.status; s.end(a.body); }); });
-  await new Promise<void>((r) => script.listen(0, "127.0.0.1", r));
+  await script.listen();
   cfg = {
     ...loadConfig({ PUBLIC_SITE_URL: "https://test.example", DATA_DIR: join(dir, "data"), BACKUP_DIR: join(dir, "backups") }),
-    appsScript: { url: `http://127.0.0.1:${(script.address() as { port: number }).port}/`, secret: "s3cret" },
+    appsScriptUrl: script.url,
   };
   db = openDb(cfg.dataDir); files = new FileStore(cfg.dataDir); auth = new Auth(db); delivery = new Delivery(cfg, db, files);
   await auth.addUser("Owner", "Owner@Example.sk", "owner", PASSWORD);
@@ -44,7 +41,7 @@ const call = (path: string, method = "GET", body?: unknown, headers: Record<stri
   headers: { "content-type": "application/json", "x-dxd-admin": "1", "x-real-ip": `10.0.0.${++ipCount}`, cookie, ...headers },
 });
 const setCookieOf = (r: Response) => r.headers.get("set-cookie")!.split(";")[0];
-const settle = async () => { for (let i = 0; i < 100 && (db.prepare("SELECT 1 FROM deliveries WHERE attempts = 0").get()); i++) await new Promise((r) => setTimeout(r, 20)); await new Promise((r) => setTimeout(r, 50)); };
+const settle = async () => { for (let i = 0; i < 100 && ((delivery as unknown as { busy: boolean }).busy || db.prepare("SELECT 1 FROM deliveries WHERE attempts = 0").get()); i++) await new Promise((r) => setTimeout(r, 20)); };
 
 const JOB = {
   title: "Zemné práce", professionLabel: "Pomocný pracovník", description: "Výkopové práce.", photoUrl: "photos/building.jpg",
@@ -108,7 +105,7 @@ test("a job is public only while approved and valid, and keeps its address", asy
   assert.equal((await call(`/jobs/${job.slug}`)).status, 200);
   await call(`/admin/jobs/${job.id}`, "PUT", { ...JOB, validUntil: "2020-01-01" });
   assert.equal((await call(`/jobs/${job.slug}`)).status, 404);
-  assert.equal((await call("/applications", "POST", { ...person, jobId: job.id, documents: docs })).status, 409);
+  assert.equal((await call("/applications", "POST", { ...person, jobId: job.id, ico: "12 345 678", documents: docs })).status, 409);
   await call(`/admin/jobs/${job.id}`, "PUT", { ...JOB, validUntil: "2099-01-01" });
   assert.equal((await call(`/jobs/${job.slug}`)).status, 200);
   for (const bad of [{ rates: [] }, { photoUrl: "https://evil.example/x.jpg" }, { duration: { type: "fixed", start: "2027-03-01", end: "2027-01-01" } }, { title: "" }])
@@ -116,19 +113,24 @@ test("a job is public only while approved and valid, and keeps its address", asy
 });
 
 test("a job application needs all three documents; the general one does not", async () => {
-  const missing = await call("/applications", "POST", { ...person, jobId: job.id, documents: docs.slice(0, 1) });
+  const missing = await call("/applications", "POST", { ...person, jobId: job.id, ico: "12345678", documents: docs.slice(0, 1) });
   assert.equal(missing.status, 400);
   assert.equal((await missing.json() as any).error, "Prilož ešte: Formulár A1, Živnostenský list.");
+  for (const ico of [undefined, "123", "abcdefgh"]) assert.match((await (await call("/applications", "POST", { ...person, jobId: job.id, ico, documents: docs })).json() as any).error, /IČO/);
+  assert.match((await (await call("/applications", "POST", { ...person, documents: Array(6).fill(docs[0]) })).json() as any).error, /najviac 5/);
   assert.equal((await call("/applications", "POST", { ...person, gdpr: false })).status, 400);
   assert.equal((await call("/applications", "POST", { ...person, documents: [{ kind: "cv", fileName: "cv.pdf", base64: Buffer.from("<script>").toString("base64") }] })).status, 400);
   assert.equal(readdirSync(files.documents).length, 0, "a refused application leaves no files");
-  assert.equal((await call("/applications", "POST", { ...person, jobId: job.id, documents: docs })).status, 200);
+  assert.equal((await call("/applications", "POST", { ...person, jobId: job.id, ico: "12 345 678", documents: docs })).status, 200);
   assert.equal((await call("/applications", "POST", person)).status, 200);
   await settle();
-  assert.equal(received.length, 2);
-  assert.equal(received[0].secret, "s3cret");
-  assert.deepEqual(received[0].files.map((f: any) => [f.kind, f.name]), [["cv", "cv.pdf"], ["a1", "a1-1.jpg"], ["a1", "a1-2.jpg"], ["tradeLicence", "živnosť.pdf"]]);
-  assert.equal(received[0].files[0].base64, PDF);
+  assert.equal(script.rows.length, 2); assert.equal(script.mails, 2);
+  const [a, g] = script.rows;
+  assert.deepEqual([a.form, a.status, a.data.ico, a.data.trade, a.data.project], ["job", "Nový", "12345678", "Murár", "DXD-1001 Zemné práce"]);
+  assert.deepEqual(a.files.map((f) => f.type), ["zivotopis", "a1", "a1", "zivnost"]);
+  assert.equal(a.files[0].b64, PDF);
+  assert.deepEqual([g.form, g.status, g.files.length], ["general", "Nový", 0]);
+  assert.equal((await (await call("/admin/applications")).json() as any[]).find((x) => x.ico).delivery.number, "DXD-P-2026-0001");
 });
 
 test("the honeypot answers normally and stores nothing", async () => {
@@ -152,23 +154,57 @@ test("one address cannot flood the form", async () => {
   assert.equal(last, 429);
 });
 
-test("a failed delivery is kept, shown and repeated until it works", async () => {
-  scriptAnswer = () => ({ status: 200, body: "<html>Google error</html>" });
-  await call("/applications", "POST", { ...person, name: "Peter Neskôr" });
-  await settle();
-  const find = async () => (await (await call("/admin/applications")).json() as any[]).find((a) => a.name === "Peter Neskôr");
-  let a = await find();
-  assert.equal(a.delivery.state, "failing"); assert.equal(a.delivery.attempts, 1);
-  const n = received.length;
-  await delivery.run();
-  assert.equal(received.length, n, "waits before the next attempt");
-  scriptAnswer = () => ({ status: 200, body: '{"ok":true,"folderUrl":"https://drive.google.com/y"}' });
-  await call(`/admin/applications/${a.id}/deliver`, "POST", {});
-  await delivery.run(); await new Promise((r) => setTimeout(r, 100));
-  a = await find();
-  assert.equal(a.delivery.state, "delivered"); assert.equal(a.delivery.folderUrl, "https://drive.google.com/y");
-  await delivery.run();
-  assert.equal(received.length, n + 1, "a delivered application is not sent again");
+const find = async (name: string) => (await (await call("/admin/applications")).json() as any[]).find((a) => a.name === name);
+const rowsOf = (name: string) => script.rows.filter((r) => r.data.name === name);
+let phone = 910_000_000;
+const apply = async (name: string) => { await call("/applications", "POST", { ...person, name, phone: `+421${phone++}`, jobId: job.id, ico: "12345678", documents: docs }); await settle(); return find(name); };
+const decide = async (id: string, how: string) => { const r = await call(`/admin/applications/${id}/deliver`, "POST", { how }); await settle(); return r.status; };
+
+test("a delivery that fails at any step continues without a second row, file or e-mail", async () => {
+  for (const [action, fault] of [["get", "html"], ["start", "refuse"], ["upload", "refuse"], ["upload", "html"], ["finish", "refuse"], ["finish", "lost-answer"]] as const) {
+    const name = `Peter ${action} ${fault}`, mails = script.mails;
+    script.faults = { [action]: fault };
+    const a = await apply(name);
+    assert.equal(a.delivery.state, "failing", name);
+    assert.ok(a.delivery.lastError);
+    await delivery.run();
+    assert.equal((await find(name)).delivery.state, "failing", "waits before the next attempt");
+    await decide(a.id, "retry");
+    assert.equal((await find(name)).delivery.state, "delivered", name);
+    const rows = rowsOf(name);
+    assert.deepEqual([rows.length, rows[0].status, rows[0].files.length, script.mails - mails], [1, "Nový", 4, 1], name);
+  }
+});
+
+test("when the script may already have the row, a person decides", async () => {
+  script.faults = { start: "lost-answer" };
+  let a = await apply("Ján Nejasný");
+  assert.equal(a.delivery.state, "check");
+  await decide(a.id, "retry");
+  assert.equal(rowsOf("Ján Nejasný").length, 1, "never repeated by itself");
+  assert.equal(await decide(a.id, "again"), 200);
+  a = await find("Ján Nejasný");
+  assert.equal(a.delivery.state, "delivered"); assert.equal(rowsOf("Ján Nejasný").length, 2);
+  assert.equal(await decide(a.id, "again"), 409, "a delivered one cannot be sent twice");
+
+  script.faults = { upload: "refuse" };
+  a = await apply("Ján Vypršaný");
+  script.sessions.clear();
+  await decide(a.id, "retry");
+  a = await find("Ján Vypršaný");
+  assert.equal(a.delivery.state, "check"); assert.match(a.delivery.lastError, /DXD-P-2026-/);
+  assert.equal(rowsOf("Ján Vypršaný").length, 1);
+  await decide(a.id, "done");
+  assert.equal((await find("Ján Vypršaný")).delivery.state, "delivered");
+});
+
+test("a restart in the middle of start is noticed too", async () => {
+  script.faults = { get: "html" };
+  const a = await apply("Ján Reštart");
+  db.prepare("UPDATE deliveries SET start_sent = 1 WHERE application_id = ?").run(a.id);
+  await decide(a.id, "retry");
+  assert.equal((await find("Ján Reštart")).delivery.state, "check");
+  assert.equal(rowsOf("Ján Reštart").length, 0);
 });
 
 test("documents download only for an admin; deleting removes them; backup restores", async () => {
@@ -180,7 +216,7 @@ test("documents download only for an admin; deleting removes them; backup restor
   assert.equal(Buffer.from(await file.arrayBuffer()).toString("base64"), PDF);
 
   const copy = new Database(await backup(cfg, db, files), { readonly: true });
-  assert.equal((copy.prepare("SELECT COUNT(*) n FROM applications").get() as any).n, 3); copy.close();
+  assert.equal((copy.prepare("SELECT COUNT(*) n FROM applications").get() as any).n, list.length); copy.close();
   assert.ok(existsSync(join(cfg.backupDir, "documents", d.id)));
 
   assert.equal((await call(`/admin/applications/${a.id}`, "DELETE")).status, 200);
@@ -190,7 +226,7 @@ test("documents download only for an admin; deleting removes them; backup restor
   await backup(cfg, db, files);
   assert.ok(!existsSync(join(cfg.backupDir, "documents", d.id)), "the backup copy goes after the retention period");
 
-  db.prepare("UPDATE applications SET created_at = '2020-01-01T00:00:00.000Z' WHERE name = 'Peter Neskôr'").run();
+  db.prepare("UPDATE applications SET created_at = '2020-01-01T00:00:00.000Z' WHERE name = 'Ján Vypršaný'").run();
   assert.equal(deleteOld(db, files, 365), 1);
 });
 
@@ -210,7 +246,7 @@ test("a recruiter cannot manage users or settings", async () => {
 
 test("settings: missing or half-filled ones stop the start", () => {
   assert.throws(() => loadConfig({}), /PUBLIC_SITE_URL/);
-  assert.throws(() => loadConfig({ PUBLIC_SITE_URL: "https://x", APPS_SCRIPT_URL: "https://script" }), /APPS_SCRIPT_SECRET/);
+  assert.throws(() => loadConfig({ PUBLIC_SITE_URL: "https://x", APPS_SCRIPT_URL: "https://script.google.com/macros/s/x/dev" }), /exec/);
   assert.throws(() => loadConfig({ PUBLIC_SITE_URL: "https://x", ADMIN_EMAIL: "a@b.sk", ADMIN_PASSWORD: "short" }), /12/);
 });
 

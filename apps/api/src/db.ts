@@ -27,7 +27,8 @@ const MIGRATIONS = [
    CREATE INDEX documents_application ON documents(application_id);
    CREATE TABLE deliveries (
      application_id TEXT PRIMARY KEY REFERENCES applications(id) ON DELETE CASCADE,
-     attempts INTEGER NOT NULL DEFAULT 0, next_at TEXT NOT NULL, last_error TEXT, delivered_at TEXT, folder_url TEXT
+     attempts INTEGER NOT NULL DEFAULT 0, next_at TEXT NOT NULL, last_error TEXT, delivered_at TEXT,
+     start_sent INTEGER NOT NULL DEFAULT 0, remote_id TEXT, remote_key TEXT, uploaded TEXT NOT NULL DEFAULT '[]', needs_check INTEGER NOT NULL DEFAULT 0
    );
    CREATE TABLE deleted_documents (id TEXT PRIMARY KEY, deleted_at TEXT NOT NULL);
    CREATE TABLE users (

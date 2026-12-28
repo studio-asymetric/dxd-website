@@ -130,6 +130,8 @@ export interface ApplicationInput {
   cvFileName?: string;
   cvBase64?: string;
   documents?: DocumentUpload[];
+  /** Company ID of the trade licence, 6 to 8 digits. Required when applying for one job. */
+  ico?: string;
   note?: string;
   gdpr: boolean;
 }

@@ -7,7 +7,7 @@ The demo at asymetric.studio/dxd uses `docker-compose.yml` and is separate.
 ## 1. Before the first deploy
 - Server with Coolify, ports 80 and 443 open.
 - DNS record of the site's address pointing to the server.
-- The Google script, see [integrations/google-apps-script](../integrations/google-apps-script/README.md). It can also be connected later: applications wait on the server and are sent once it is.
+- The address of DXD's Google script (Apps Script > Deploy > Manage deployments > Web app, ending in `/exec`). It can also be connected later: applications wait on the server and are all sent once it is.
 
 ## 2. Coolify
 1. New resource from this repository, build pack **Docker Compose**, compose file `/docker-compose.prod.yml`.
@@ -18,10 +18,10 @@ The demo at asymetric.studio/dxd uses `docker-compose.yml` and is separate.
 |---|---|---|
 | `PUBLIC_SITE_URL` | yes | Address of the site, e.g. `https://praca.example.sk` |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | first start | Creates the first owner account (password of 12+ characters). Delete both after the first login |
-| `APPS_SCRIPT_URL`, `APPS_SCRIPT_SECRET` | for Google | Where applications are sent |
+| `APPS_SCRIPT_URL` | for Google | DXD's script "DXD web – prihlášky". Treat it as a secret: whoever knows it can send applications |
 | `SITE_INDEXABLE` | at launch | `true` lets search engines in. Then redeploy, it is set at build time |
 | `VITE_META_PIXEL_ID` | for adverts | Meta pixel, loaded only after consent. Set at build time |
-| `BREVO_API_KEY`, `MAIL_FROM`, `NOTIFY_EMAILS` | no | Short notice of a new application, without personal data, and a warning when sending to Google keeps failing |
+| `BREVO_API_KEY`, `MAIL_FROM`, `NOTIFY_EMAILS` | no | A warning when sending to Google keeps failing. The script itself e-mails DXD about each application; without it, this setting does that, with no personal data |
 | `RETENTION_DAYS` | DXD decides | Deletes applications older than this. Empty keeps them |
 | `BACKUP_KEEP_DAYS` | no | Default 14 |
 
@@ -32,6 +32,15 @@ The API refuses to start with half-filled settings and says which one is missing
 2. Add the other users, DXD as owner.
 3. Add the real job offer. "Ponuka platí do" takes it off the site by itself.
 4. Send a test application with all documents from a phone. Check it in the admin, in the sheet and in Drive, then delete it in all three.
+
+## The Google script
+The server keeps its own copy of every application and also passes it to DXD's script in the script's own steps: `start` (row and Drive folder), `upload` for each document, `finish` (status "Nový" and the e-mails). The code is `apps/api/src/delivery.ts`.
+
+- **It works on real data.** Every finished application e-mails DXD. Test with your own phone number and delete the row and folder afterwards.
+- **After a failure** the server continues where it stopped, for up to 6 hours, which is how long the script remembers an unfinished application.
+- **"Skontroluj"** in the admin means that the script stopped answering at a point where the row may already exist. Look in the sheet for the name, then choose "Je tam celá" or "Poslať ako novú". The server never makes that choice itself, so it cannot create a second row.
+- **Limit:** the script takes 5 applications per phone number in 6 hours. More are kept and sent later.
+- **"Súhlas s ďalšími ponukami"** is always "Nie", because the website does not ask for it.
 
 ## Everyday operation
 - **Health:** `https://<site>/api/health` answers `{"ok":true}`. Use it for uptime alerts.

@@ -9,7 +9,8 @@ export interface Config {
   siteUrl: string;
   cookieSecure: boolean;
   firstAdmin?: { email: string; password: string };
-  appsScript?: { url: string; secret: string };
+  /** Address of DXD's Google script, ending in /exec. */
+  appsScriptUrl?: string;
   mail?: { brevoKey: string; from: string; notify: string[] };
   /** Applications older than this many days are deleted. Unset keeps them until someone deletes them. */
   retentionDays?: number;
@@ -37,8 +38,8 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (!siteUrl) problems.push("PUBLIC_SITE_URL is missing, e.g. https://praca.example.sk");
   const admin = group("ADMIN_EMAIL", "ADMIN_PASSWORD");
   if (admin?.[1] && admin[1].length < 12) problems.push("ADMIN_PASSWORD needs at least 12 characters");
-  const script = group("APPS_SCRIPT_URL", "APPS_SCRIPT_SECRET");
-  if (script?.[0] && !script[0].startsWith("https://")) problems.push("APPS_SCRIPT_URL must start with https://");
+  const script = get("APPS_SCRIPT_URL");
+  if (script && !/^https:\/\/script\.google\.com\/.+\/exec$/.test(script)) problems.push("APPS_SCRIPT_URL must look like https://script.google.com/macros/s/.../exec");
   const mail = group("BREVO_API_KEY", "MAIL_FROM", "NOTIFY_EMAILS");
 
   const cfg: Config = {
@@ -49,7 +50,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     siteUrl: siteUrl ?? "",
     cookieSecure: get("COOKIE_SECURE") !== "false",
     firstAdmin: admin && { email: admin[0], password: admin[1] },
-    appsScript: script && { url: script[0], secret: script[1] },
+    appsScriptUrl: script,
     mail: mail && { brevoKey: mail[0], from: mail[1], notify: (mail[2] ?? "").split(",").map((x) => x.trim()).filter(Boolean) },
     retentionDays: number("RETENTION_DAYS"),
   };

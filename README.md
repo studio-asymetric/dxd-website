@@ -5,7 +5,6 @@ Slovak-language jobs site for DXD s.r.o. (Slovak tradespeople, jobs in Germany) 
 - `apps/web` – Vite + React + TypeScript site, served under `/dxd`
 - `apps/mock-api` – Hono mock server: 60+ sample jobs, auto-tagging, watchdog matching, email log (Brevo-ready), demo admin
 - `apps/api` – production API: SQLite, private documents, admin with 2FA, delivery to Google, backups
-- `integrations/google-apps-script` – script that puts applications into DXD's sheet and Drive
 - `packages/contract` – the TypeScript types all of them share
 
 Production setup: [docs/deploy.md](docs/deploy.md).

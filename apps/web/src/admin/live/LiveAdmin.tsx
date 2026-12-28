@@ -84,6 +84,7 @@ function Home() {
   const warnings = [
     !d.deliveryOn && "Google tabuľka nie je pripojená. Prihlášky sa ukladajú iba tu.",
     d.deliveriesFailing > 0 && `Prihlášky, ktoré sa nepodarilo poslať do Google tabuľky: ${d.deliveriesFailing}. Sú uložené tu a posielanie sa opakuje.`,
+    d.deliveriesToCheck > 0 && `Prihlášky, pri ktorých treba pozrieť do Google tabuľky, či tam už sú: ${d.deliveriesToCheck}. Nájdeš ich v časti Prihlášky.`,
     (!d.lastBackupAt || Date.now() - +new Date(d.lastBackupAt) > 36 * 3_600_000) && "Za posledný deň sa nevytvorila záloha.",
     d.freeDiskMb < 2000 && `Na serveri dochádza miesto (${d.freeDiskMb} MB). Pod 500 MB web prestane prijímať prihlášky.`,
   ].filter(Boolean);
@@ -97,10 +98,14 @@ function Home() {
 
 function DeliveryCell({ a, reload }: { a: AdminApplication; reload: () => void }) {
   const d = a.delivery;
-  if (d.state === "delivered") return d.folderUrl ? <a href={d.folderUrl} target="_blank" rel="noreferrer">Priečinok na Drive</a> : <span className="pill ok">odoslané</span>;
+  const send = async (how: "retry" | "again" | "done", done: string) => { if (await act(() => live.deliver(a.id, how), done)) { reload(); setTimeout(reload, 5000); } };
+  if (d.state === "delivered") return d.number ? <>{d.number}</> : <span className="pill ok">je v tabuľke</span>;
   if (d.state === "off") return <small>nepripojené</small>;
-  return <><span className={`pill ${d.state === "failing" ? "error" : "pending"}`} title={d.lastError}>{d.state === "failing" ? "nepodarilo sa" : "čaká"}</span><br />
-    <button className="btn sm ghost dark" style={{ marginTop: 6 }} onClick={async () => { await act(() => live.deliver(a.id), "Posielam znova"); setTimeout(reload, 3000); }}>Skúsiť znova</button></>;
+  if (d.state === "check") return <><span className="pill error">skontroluj</span><br /><small>{d.lastError}</small>
+    <div className="acts" style={{ marginTop: 6 }}><button className="btn sm ghost dark" onClick={() => send("done", "Označené")}>Je tam celá</button>
+      <button className="btn sm ghost dark" onClick={() => { if (confirm("Poslať ako novú prihlášku? Ak je v tabuľke neúplný riadok a priečinok, vymaž ich.")) void send("again", "Posielam znova"); }}>Poslať ako novú</button></div></>;
+  return <><span className={`pill ${d.state === "failing" ? "error" : "pending"}`}>{d.state === "failing" ? "nepodarilo sa" : "čaká"}</span>{d.lastError && <><br /><small>{d.lastError}</small></>}<br />
+    <button className="btn sm ghost dark" style={{ marginTop: 6 }} onClick={() => send("retry", "Posielam znova")}>Skúsiť znova</button></>;
 }
 
 function Applications() {
@@ -113,7 +118,7 @@ function Applications() {
     if (v !== null && await act(() => live.updateApplication(a.id, { adminNote: v }), "Uložené")) reload();
   };
   const remove = async (a: AdminApplication) => {
-    if (!confirm(`Natrvalo vymazať prihlášku ${a.name} aj s dokladmi?\n\nPriečinok na Google Drive a riadok v tabuľke treba vymazať zvlášť.`)) return;
+    if (!confirm(`Natrvalo vymazať prihlášku ${a.name} aj s dokladmi?\n\nPriečinok na Google Disku a riadok v tabuľke treba vymazať zvlášť.`)) return;
     if (await act(() => live.deleteApplication(a.id), "Vymazané")) reload();
   };
   return <>
@@ -123,7 +128,7 @@ function Applications() {
       <div className="tw"><table className="tbl"><thead><tr><th>Uchádzač</th><th>Ponuka</th><th>Doklady</th><th>Google</th><th>Stav</th><th></th></tr></thead><tbody>
         {shown.map((a) => <tr key={a.id}>
           <td><b>{a.name}</b><br /><a href={telHref(a.phone)}>{a.phone}</a><br /><small>{fmtDateTime(a.createdAt)}</small></td>
-          <td>{a.jobTitle}<br /><small>{[a.jobRef, a.profession].filter(Boolean).join(", ")}</small></td>
+          <td>{a.jobTitle}<br /><small>{[a.jobRef, a.profession, a.ico && `IČO ${a.ico}`].filter(Boolean).join(", ")}</small></td>
           <td>{a.documents.length ? a.documents.map((d) => <span key={d.id}><a href={live.documentUrl(d.id)} title={d.fileName}>{DOC_LABELS[d.kind]}</a> <small>{(d.size / 1024 / 1024).toLocaleString("sk-SK", { maximumFractionDigits: 1 })} MB</small><br /></span>) : <small>bez dokladov</small>}</td>
           <td><DeliveryCell a={a} reload={reload} /></td>
           <td><select aria-label={`Stav: ${a.name}`} value={a.status} onChange={async (e) => { if (await act(() => live.updateApplication(a.id, { status: e.target.value as AdminApplication["status"] }))) reload(); }}>{Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
