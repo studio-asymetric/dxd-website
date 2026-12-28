@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
+import { FEATURES } from "@dxd/contract";
 import { api } from "../lib/api";
 import { asset, telHref, waHref } from "../lib/format";
 import { useCached } from "../lib/useCached";
@@ -25,10 +26,9 @@ export function Layout() {
           <button className="burger" onClick={() => setOpen(!open)} aria-label="Menu">☰</button>
           <nav className={open ? "open" : ""}>
             <NavLink to="/prace">Ponuky</NavLink>
-            <Link to="/#o-nas">O nás</Link>
-            <Link to="/#sluzby">Služby</Link>
             <Link to="/#referencie">Referencie</Link>
-            <NavLink to="/strazca">Strážca ponúk</NavLink>
+            <Link to="/#sluzby">Služby</Link>
+            {FEATURES.watchdog && <NavLink to="/strazca">Strážca ponúk</NavLink>}
             <NavLink to="/kontakt">Kontakt</NavLink>
             <a className="call" href={telHref(phone)}>{phone}</a>
           </nav>
@@ -51,7 +51,7 @@ export function Layout() {
           </div>
           <div>
             <b>Web</b>
-            <Link to="/prace">Ponuky práce</Link><Link to="/strazca">Strážca ponúk</Link><Link to="/gdpr">Ochrana údajov</Link><Link to="/obchodne-podmienky">Podmienky</Link>
+            <Link to="/prace">Ponuky práce</Link>{FEATURES.watchdog && <Link to="/strazca">Strážca ponúk</Link>}<Link to="/gdpr">Ochrana údajov</Link><Link to="/obchodne-podmienky">Podmienky</Link>
             <Link to="/admin">Admin (demo)</Link>
           </div>
           <div className="cp">© 2026 DXD s.r.o. Všetky práva vyhradené.</div>

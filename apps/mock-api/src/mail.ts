@@ -15,7 +15,7 @@ export function layout(title: string, body: string) {
     <div style="padding:24px;color:#050D1F;line-height:1.5">
       <h1 style="font-size:20px;margin:0 0 16px">${title}</h1>${body}
     </div>
-    <div style="padding:16px 24px;font-size:12px;color:#6b7280;border-top:1px solid #e5e7eb">DXD s.r.o., Mostová 27, 034 01 Ružomberok · +421 948 884 804 · info@dxdgroup.eu</div>
+    <div style="padding:16px 24px;font-size:12px;color:#6b7280;border-top:1px solid #e5e7eb">DXD s.r.o., Mostová 27, 034 01 Ružomberok, +421 948 884 804, info@dxdgroup.eu</div>
   </div></div>`;
 }
 

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
 import L from "leaflet";
 import type { Job } from "@dxd/contract";
+import { jobsText } from "../lib/format";
 
 // Leaflet's default marker images do not survive bundling, so draw a DXD-blue square pin instead.
 const pin = L.divIcon({ className: "", html: '<div style="width:22px;height:22px;background:#003DFF;border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,.4);transform:rotate(25deg)"></div>', iconSize: [22, 22], iconAnchor: [11, 11] });
@@ -74,7 +75,7 @@ export function JobsOverviewMap({ jobs, onCity }: { jobs: Job[]; onCity: (city: 
       pts.push([lat, lng]);
       L.marker([lat, lng], { icon: L.divIcon({ className: "", iconSize: [16, 16], iconAnchor: [8, 8], html: '<div class="cdot"></div>' }), title: city })
         .addTo(map)
-        .bindTooltip(`${city} · ${list.length}`, { direction: "top", offset: [0, -8] })
+        .bindTooltip(`${city}: ${jobsText(list.length)}`, { direction: "top", offset: [0, -8] })
         .on("click", () => pick.current(city));
     });
     if (pts.length > 1) map.fitBounds(L.latLngBounds(pts), { padding: [60, 60], maxZoom: 7 }); else map.setView([51.1, 10.4], 6);

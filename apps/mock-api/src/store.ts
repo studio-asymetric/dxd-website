@@ -150,7 +150,7 @@ export function seed(): Store {
       companyName: "DXD s.r.o.", phoneSk: "+421 948 884 804", phoneDe: "+49 179 156 1816", email: "info@dxdgroup.eu",
       address: "Mostová 27, 034 01 Ružomberok, Slovensko",
       heroTitle: "Práca v Nemecku pre slovenských remeselníkov",
-      heroSubtitle: "Overené zákazky, férová sadzba, podpora v slovenčine. Vyber si projekt a ozvi sa ešte dnes.",
+      heroSubtitle: "Overené zákazky a podpora v slovenčine.",
       featuredCount: 6, photoSource: (process.env.PHOTO_SOURCE as SiteSettings["photoSource"]) ?? "local",
       emailProvider: process.env.EMAIL_PROVIDER === "brevo" ? "brevo" : "log",
       brevoApiKeyMasked: process.env.BREVO_API_KEY ? `xkeysib-••••${process.env.BREVO_API_KEY.slice(-4)}` : "",
