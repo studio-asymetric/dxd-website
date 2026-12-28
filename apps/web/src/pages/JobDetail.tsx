@@ -27,9 +27,10 @@ export function JobDetail() {
             <Link to={`/prace?profession=${encodeURIComponent(job.profession)}`} className="chip">{job.professionLabel}</Link>
             <Link to={`/prace?city=${encodeURIComponent(job.location.city)}`} className="chip">{job.location.city}</Link>
           </div>
-          <button type="button" className="btn light big toform" onClick={() => document.getElementById("prihlaska")?.scrollIntoView()}>Vyplniť prihlášku</button>
         </div>
       </section>
+      {/* Phones and tablets only: on wide screens the form itself is beside the text. */}
+      <div className="wrap toform"><button type="button" className="btn big" onClick={() => document.getElementById("prihlaska")?.scrollIntoView()}>Vyplniť prihlášku</button></div>
       <div className="wrap dlayout">
         <div className="dmain">
           <section className="jobterms" aria-label="Podmienky">

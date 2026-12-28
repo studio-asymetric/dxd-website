@@ -99,7 +99,7 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--blue);border-col
 .simhd{margin:34px 0 16px;font-size:24px;text-transform:uppercase}.simgrid{grid-template-columns:repeat(auto-fill,minmax(min(300px,100%),1fr))}
 .toform{display:none}
 .wdlead{margin:0 0 12px}.wdsteps{margin:0 0 20px;padding-left:22px;display:grid;gap:6px;max-width:640px}.wdsteps li::marker{color:var(--blue);font-weight:700}.wdnote{margin:12px 0 0;font-size:14px;color:var(--mute)}
-@media(max-width:960px){.dlayout{grid-template:"main" auto "apply" auto "rest" auto/minmax(0,1fr)}.dlayout>.apply{position:static}.toform{display:inline-flex;margin-top:24px}}
+@media(max-width:960px){.dlayout{grid-template:"main" auto "apply" auto "rest" auto/minmax(0,1fr)}.dlayout>.apply{position:static}.toform{display:block;padding-top:24px}.toform .btn{width:100%;justify-content:center}.toform+.dlayout{padding-top:24px}}
 .panel{background:#fff;border:1px solid var(--line);padding:24px}.panel+.panel{margin-top:22px}
 .wdpanel{background:var(--bg)}
 @media(max-width:960px){.wdpanel{background:var(--night);border-color:var(--night);color:#fff}.wdpanel .wdsteps li::marker{color:#8fa6ff}.wdpanel .wdnote{color:#b8c3dc}}
