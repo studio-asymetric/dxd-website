@@ -123,6 +123,12 @@ function Jobs() {
   </>;
 }
 
+/** Only what the applicant was asked: the short web form leaves most of these unknown. */
+const appDetails = (a: AppRow) => [
+  [a.hasTradeLicence === undefined ? "" : a.hasTradeLicence ? "živnosť" : "bez živnosti", a.hasA1 === undefined ? "" : a.hasA1 ? "A1" : "bez A1", a.ownCar === undefined ? "" : a.ownCar ? "auto" : "bez auta"].filter(Boolean).join(" · "),
+  [a.earliestStart && `nástup ${a.earliestStart}`, a.languages].filter(Boolean).join(" · "),
+].filter(Boolean);
+
 function Applications() {
   const [list, reload] = useLoad<AppRow[]>(() => adminApi.applications());
   return <>
@@ -130,7 +136,7 @@ function Applications() {
     <div className="tw"><table className="tbl"><thead><tr><th>Uchádzač</th><th>Ponuka</th><th>Kontakt</th><th>Detaily</th><th>Stav</th></tr></thead><tbody>
       {list?.map((a) => <tr key={a.id}><td><b>{a.name}</b><br /><small>{fmtDateTime(a.createdAt)}</small></td><td>{a.jobTitle}<br /><small>{a.jobRef}</small></td>
         <td>{a.phone}{a.whatsapp ? " (WA)" : ""}<br /><small>{a.email}</small></td>
-        <td><small>{a.hasTradeLicence ? "živnosť" : "bez živnosti"} · {a.hasA1 ? "A1" : "bez A1"} · {a.ownCar ? "auto" : "bez auta"}<br />nástup {a.earliestStart} · {a.languages || "bez jazyka"}<br />{a.hasCv ? "CV priložené" : a.cvFileName ? a.cvFileName : "bez CV"}</small></td>
+        <td><small>{appDetails(a).map((l) => <span key={l}>{l}<br /></span>)}{a.hasCv ? "CV priložené" : a.cvFileName ? a.cvFileName : "bez CV"}</small></td>
         <td><select value={a.status} onChange={async (e) => { await adminApi.updateApplication(a.id, { status: e.target.value as AppRow["status"] }); reload(); }}>{Object.entries({ new: "nová", contacted: "kontaktovaný", placed: "umiestnený", rejected: "zamietnutý" }).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></td></tr>)}
     </tbody></table></div>
   </>;

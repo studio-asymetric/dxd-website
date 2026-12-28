@@ -95,15 +95,16 @@ export interface ApplicationInput {
   jobId: string;
   name: string;
   phone: string;
-  whatsapp: boolean;
-  email: string;
   profession: string;
-  hasTradeLicence: boolean;
-  hasA1: boolean;
-  languages: string;
-  ownCar: boolean;
-  ownTools: boolean;
-  earliestStart: string;
+  /** Not asked in the short web form; the recruiter fills these in on the call. Missing means unknown, not "no". */
+  whatsapp?: boolean;
+  email?: string;
+  hasTradeLicence?: boolean;
+  hasA1?: boolean;
+  languages?: string;
+  ownCar?: boolean;
+  ownTools?: boolean;
+  earliestStart?: string;
   cvFileName?: string;
   cvBase64?: string;
   note?: string;

@@ -146,9 +146,10 @@ app.post("/applications", async (c) => {
   const a = { ...rest, id: uid("app_"), jobTitle: job.title, jobRef: job.ref, createdAt: new Date().toISOString(), status: "new" as const };
   if (cvBase64 && b.cvFileName) store.cvs.set(a.id, { name: b.cvFileName, base64: cvBase64 });
   store.applications.unshift(a);
-  const rows = [["Meno", a.name], ["Telefón", `${a.phone}${a.whatsapp ? " (WhatsApp)" : ""}`], ["E-mail", a.email], ["Profesia", a.profession],
-    ["Živnosť", a.hasTradeLicence ? "áno" : "nie"], ["A1", a.hasA1 ? "áno" : "nie"], ["Jazyky", a.languages],
-    ["Auto / náradie", `${a.ownCar ? "auto" : "bez auta"}, ${a.ownTools ? "náradie" : "bez náradia"}`], ["Nástup od", a.earliestStart], ["CV", a.cvFileName ?? "nepriložené"], ["Poznámka", a.note ?? ""]];
+  const yn = (v?: boolean) => (v === undefined ? undefined : v ? "áno" : "nie");
+  const rows = ([["Meno", a.name], ["Telefón", `${a.phone}${a.whatsapp ? " (WhatsApp)" : ""}`], ["E-mail", a.email], ["Profesia", a.profession],
+    ["Živnosť", yn(a.hasTradeLicence)], ["A1", yn(a.hasA1)], ["Jazyky", a.languages], ["Auto", yn(a.ownCar)], ["Náradie", yn(a.ownTools)],
+    ["Nástup od", a.earliestStart], ["CV", a.cvFileName ?? "nepriložené"], ["Poznámka", a.note]] as [string, string | undefined][]).filter(([, v]) => v);
   const table = `<table style="font-size:14px">${rows.map(([k, v]) => `<tr><td style="color:#6b7280;padding-right:12px">${k}</td><td>${v}</td></tr>`).join("")}</table>`;
   for (const to of store.settings.adminRecipients)
     await deliver(store, to, `Nová prihláška: ${job.ref} ${job.title} – ${a.name}`, "application-admin", layout(`Nová prihláška na ${job.ref}`, `${jobBlock(job)}${table}`));

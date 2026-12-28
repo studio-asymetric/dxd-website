@@ -3,7 +3,7 @@ import { Link, useParams } from "react-router-dom";
 import type { Job } from "@dxd/contract";
 import { CONTRACT_LABELS, DURATION_LABELS } from "@dxd/contract";
 import { api } from "../lib/api";
-import { fmtDate, hoursText, photoUrl, rateText, telHref, useTitle, waHref } from "../lib/format";
+import { fmtDate, hoursText, photoUrl, telHref, unitLabel, useTitle, waHref } from "../lib/format";
 import { useCached } from "../lib/useCached";
 import { DurationVisual } from "../components/Duration";
 import { JobMap } from "../components/Map";
@@ -28,32 +28,26 @@ function ApplyForm({ job }: { job: Job }) {
         cvBase64 = await new Promise<string>((res) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1]); r.readAsDataURL(file); });
       }
       await api.submitApplication({
-        jobId: job.id, name: String(d.get("name")), phone: String(d.get("phone")), whatsapp: d.get("whatsapp") === "on", email: String(d.get("email")),
-        profession: String(d.get("profession")), hasTradeLicence: d.get("licence") === "on", hasA1: d.get("a1") === "on", languages: String(d.get("languages")),
-        ownCar: d.get("car") === "on", ownTools: d.get("tools") === "on", earliestStart: String(d.get("start")), cvFileName: file?.name, cvBase64,
-        note: String(d.get("note") ?? ""), gdpr: d.get("gdpr") === "on",
+        jobId: job.id, name: String(d.get("name")), phone: String(d.get("phone")), profession: job.professionLabel,
+        cvFileName: file?.name, cvBase64, gdpr: d.get("gdpr") === "on",
       });
       setDone(true);
     } catch (x) { setErr((x as Error).message); } finally { setBusy(false); }
   };
-  if (done) return <div className="msg">Ďakujeme! Prihlášku sme prijali, náborár sa ti ozve do 24 hodín. Potvrdenie ti prišlo e-mailom.</div>;
+  if (done) return <div className="msg">Ďakujeme! Prihlášku sme prijali, náborár sa ti ozve do 24 hodín.</div>;
   return (
     <form className="form" onSubmit={submit}>
       <input ref={hp} className="hp" name="website" tabIndex={-1} autoComplete="off" />
-      <div className="two"><div className="fld"><label>Meno a priezvisko</label><input name="name" required /></div><div className="fld"><label>Telefón</label><input name="phone" type="tel" required /></div></div>
-      <label className="check"><input type="checkbox" name="whatsapp" defaultChecked />Som na WhatsAppe</label>
-      <div className="fld"><label>E-mail</label><input name="email" type="email" required /></div>
-      <div className="two"><div className="fld"><label>Profesia</label><input name="profession" defaultValue={job.professionLabel} required /></div><div className="fld"><label>Nástup od</label><input name="start" type="date" required /></div></div>
-      <div className="fld"><label>Jazyky</label><input name="languages" placeholder="napr. nemčina A2, angličtina B1" /></div>
-      <div className="two">
-        <label className="check"><input type="checkbox" name="licence" />Mám živnosť</label><label className="check"><input type="checkbox" name="a1" />Mám formulár A1</label>
-        <label className="check"><input type="checkbox" name="car" />Vlastné auto</label><label className="check"><input type="checkbox" name="tools" defaultChecked />Vlastné náradie</label>
+      <div className="fld"><label htmlFor="ap-name">Meno a priezvisko</label><input id="ap-name" name="name" autoComplete="name" required /></div>
+      <div className="fld"><label htmlFor="ap-phone">Telefón</label><input id="ap-phone" name="phone" type="tel" autoComplete="tel" required /></div>
+      <div className="fld">
+        <span className="lb" id="ap-cv">Životopis (nepovinné)</span>
+        {/* The native file button shows the browser's language, so the input is hidden behind our own label. */}
+        <label className="filepick"><input type="file" accept=".pdf,.doc,.docx" aria-labelledby="ap-cv ap-cvname" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /><b>Vybrať súbor</b><span id="ap-cvname">{file?.name ?? "PDF alebo Word"}</span></label>
       </div>
-      <div className="fld"><label>Životopis (PDF, voliteľné)</label><input type="file" accept=".pdf,.doc,.docx" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></div>
-      <div className="fld"><label>Poznámka</label><textarea name="note" rows={3} /></div>
       <label className="check"><input type="checkbox" name="gdpr" required /><span>Súhlasím so spracovaním osobných údajov (<Link to="/gdpr" target="_blank">GDPR</Link>)</span></label>
-      {err && <div className="msg err">{err}</div>}
-      <button className="btn" disabled={busy}>{busy ? "Odosielam…" : "Odoslať prihlášku"}</button>
+      {err && <div className="msg err" role="alert">{err}</div>}
+      <button className="btn big" disabled={busy}>{busy ? "Odosielam…" : "Odoslať prihlášku"}</button>
     </form>
   );
 }
@@ -79,28 +73,29 @@ export function JobDetail() {
       </section>
       <div className="wrap dlayout">
         <div className="dmain">
-          <div className="panel">
-            <h3>Podmienky</h3>
-            <div className="facts">
-              {job.rates.map((r) => <div key={r.role}><span>{job.rates.length > 1 ? r.role : "Odmena"}</span><b>{rateText(r)}</b></div>)}
-              <div><span>Spolupráca</span><b>{CONTRACT_LABELS[job.contractType]}</b></div>
-              <div><span>Rozsah</span><b>{hoursText(job)}</b></div>
-              <div><span>Počet miest</span><b>{job.positions}</b></div>
-              <div><span>Začiatok</span><b>{job.duration.start ? fmtDate(job.duration.start) : "priebežne"}</b></div>
+          <section className="jobterms" aria-label="Podmienky">
+            <div className="jobpay">
+              {job.rates.map((r) => <div key={r.role}><span className="lb">{job.rates.length > 1 ? r.role : "Odmena"}</span><b>{r.amount.toLocaleString("sk-SK")} <small>{unitLabel(r)}</small></b></div>)}
             </div>
-            <h3 style={{ margin: "26px 0 10px", fontSize: 15 }}>Trvanie: {DURATION_LABELS[job.duration.type]}</h3>
-            <DurationVisual d={job.duration} hours={job.hoursPerWeek} large />
-          </div>
-          <div className="panel"><h3>O ponuke</h3><p>{job.description}</p></div>
-          <div className="panel" style={{ display: "grid", gap: 26, gridTemplateColumns: "repeat(auto-fit,minmax(min(240px,100%),1fr))" }}>
+            <div className="facts">
+              <div><span>Nástup</span><b>{job.duration.start ? fmtDate(job.duration.start) : job.duration.type === "seasonal" ? "sezónne" : "priebežne"}</b></div>
+              <div><span>Rozsah</span><b>{hoursText(job)}</b></div>
+              <div><span>Spolupráca</span><b>{CONTRACT_LABELS[job.contractType]}</b></div>
+              <div><span>Počet miest</span><b>{job.positions}</b></div>
+            </div>
+            {/* An open-ended start has no timeline to draw; "Nástup: priebežne" above says it all. */}
+            {job.duration.type !== "rolling" && <div className="jobdur"><span className="lb">Trvanie: {DURATION_LABELS[job.duration.type]}</span><DurationVisual d={job.duration} hours={job.hoursPerWeek} large /></div>}
+          </section>
+          <section className="dsec"><h3>O ponuke</h3><p>{job.description}</p></section>
+          <section className="dsec cols">
             <div><h3>Čo potrebujete</h3><ul className="ck">{job.requirements.map((r) => <li key={r}>{r}</li>)}{job.languages.map((l) => <li key={l.lang}>{l.lang === "DE" ? "Nemčina" : "Angličtina"} {l.level}</li>)}</ul></div>
             <div><h3>Ponúkame</h3><ul className="ck">{job.offers.map((r) => <li key={r}>{r}</li>)}</ul></div>
-          </div>
-          <div className="panel"><h3>Miesto: {job.location.city}</h3><p className="region">{job.location.region}</p><JobMap job={job} /><p style={{ fontSize: 13, color: "var(--mute)", marginBottom: 0 }}>Presnú adresu pracoviska dostaneš pri dohode s náborárom.</p></div>
+          </section>
+          <section className="dsec"><h3>Miesto: {job.location.city}</h3><p className="region">{job.location.region}</p><JobMap job={job} /><p className="wdnote">Presnú adresu pracoviska dostaneš pri dohode s náborárom.</p></section>
         </div>
         <aside id="prihlaska" className="stick apply">
-          <div className="panel">
-            <h3>Mám záujem</h3>
+          <div className="applybox">
+            <div className="applyhd"><h3>Mám záujem</h3><p>Nechaj nám číslo, náborár ti zavolá a dohodne s tebou zvyšok.</p></div>
             <ApplyForm job={job} />
             <div className="or">ALEBO ZAVOLAJ</div>
             <div className="callalt">
