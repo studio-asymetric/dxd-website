@@ -4,6 +4,16 @@
  * the real DXD API is mapped onto them in apps/web/src/lib/api/adapters/dxd.ts.
  */
 
+/**
+ * Parts of the site that are built but switched off for now. Set to true to bring them back everywhere
+ * (menu, footer, job pages, /strazca, admin, e-mails).
+ */
+export const FEATURES: { watchdog: boolean; homeMap: boolean } = {
+  watchdog: false,
+  /** Map of cities on the homepage. Even when on, it shows only with more than five offers. */
+  homeMap: false,
+};
+
 export type ContractType = "zivnost" | "tpp" | "dohoda" | "brigada" | "agentura";
 export type DurationType = "fixed" | "ongoing" | "rolling" | "seasonal";
 export type JobStatus = "pending" | "approved" | "rejected" | "expired";
@@ -85,14 +95,18 @@ export interface JobFilters {
 export interface Paged<T> { items: T[]; total: number; page: number; pageSize: number }
 
 export interface Meta {
+  /** Only professions with a published job, for the search filters. */
   professions: { key: string; label: string; count: number }[];
+  /** Every profession DXD recruits for, also without a job right now, for the application form. */
+  allProfessions: { key: string; label: string }[];
   cities: { city: string; region: string; count: number }[];
   tags: { tag: string; count: number }[];
   contractTypes: { key: ContractType; label: string }[];
 }
 
 export interface ApplicationInput {
-  jobId: string;
+  /** Missing for the general form, where the person looks for work in a profession, not for one job. */
+  jobId?: string;
   name: string;
   phone: string;
   profession: string;
@@ -216,20 +230,26 @@ export const DURATION_LABELS: Record<DurationType, string> = {
   seasonal: "Sezónne",
 };
 
-/** A short vertical video (reel) with a worker, filmed during or after their stay. videoUrl is optional: without it the poster is shown. */
-export interface Reference {
+interface ReferenceBase {
   id: string;
-  kind: "during" | "after";
-  /** Vertical 9:16 video, mp4 (H.264), ideally under 15 s and 8 MB. */
-  videoUrl?: string;
-  /** Poster / fallback image, ideally 9:16. */
-  posterUrl: string;
-  workerName: string;
   profession: string;
-  city: string;
-  /** Free text, for example "8 mesiacov" or "od marca 2025". */
-  stay: string;
-  quote: string;
-  /** Optional link to the job or project the person worked on. */
-  jobSlug?: string;
+  photoUrl?: string;
+  /** Illustrative content, not a real person or project. The card then carries a visible "Ukážka" label. */
+  sample?: boolean;
 }
+/** What a person said about working with DXD. The quote leads, the name is a detail. */
+export interface ReviewReference extends ReferenceBase {
+  kind: "review";
+  quote: string;
+  workerName: string;
+  /** Optional vertical 9:16 video, mp4 (H.264), ideally under 15 s and 8 MB. photoUrl is its poster. */
+  videoUrl?: string;
+}
+/** A finished job: what was done and where. */
+export interface ProjectReference extends ReferenceBase {
+  kind: "project";
+  title: string;
+  description: string;
+  city: string;
+}
+export type Reference = ReviewReference | ProjectReference;

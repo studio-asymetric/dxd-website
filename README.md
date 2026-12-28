@@ -14,6 +14,14 @@ npm run dev:web   # http://localhost:3000/dxd/
 ```
 Admin: `/dxd/admin` – demo login prefilled (`admin@dxd.demo` / `dxd-demo`), 2FA code `000000`.
 
+To see the homepage with only a few offers, open `/dxd/?ponuky=1` (or any number) on the dev server. The published build ignores it.
+
+## Switched-off parts
+`FEATURES` in `packages/contract/index.ts` turns the watchdog (menu, pages, admin, e-mails) and the homepage map back on.
+
+## References
+Set in `apps/mock-api/src/server.ts`. The projects are real; the reviews are invented samples (`sample: true`, shown with an "Ukážka" label) and must be replaced before launch.
+
 ## Swapping the mock for the real API
 The site only calls `api` / `adminApi` from `apps/web/src/lib/api/index.ts`.
 1. Implement the methods in `apps/web/src/lib/api/adapters/dxd.ts`, mapping DXD's fields onto `packages/contract`.

@@ -1,7 +1,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, NavLink, Navigate, Outlet, Route, Routes, useNavigate } from "react-router-dom";
 import type { AdminUser, Connector, ContactMessage, Dashboard, Email, Job, JobStatus, SiteSettings } from "@dxd/contract";
-import { CONTRACT_LABELS } from "@dxd/contract";
+import { CONTRACT_LABELS, FEATURES } from "@dxd/contract";
 import { adminApi, hasAdminToken, setAdminToken, type AppRow, type WatchdogRow } from "../lib/api";
 import { asset, fmtDateTime, rateText, topRate } from "../lib/format";
 
@@ -50,7 +50,7 @@ function Login() {
 function Shell() {
   const nav = useNavigate();
   if (!hasAdminToken()) return <Navigate to="/admin/login" replace />;
-  const items: [string, string][] = [["", "Prehľad"], ["pripojenia", "Konektory"], ["ponuky", "Ponuky"], ["prihlasky", "Prihlášky"], ["spravy", "Správy"], ["strazcovia", "Strážcovia"], ["emaily", "E-maily"], ["nastavenia", "Nastavenia webu"], ["pouzivatelia", "Používatelia a 2FA"]];
+  const items: [string, string][] = [["", "Prehľad"], ["pripojenia", "Konektory"], ["ponuky", "Ponuky"], ["prihlasky", "Prihlášky"], ["spravy", "Správy"], ...(FEATURES.watchdog ? [["strazcovia", "Strážcovia"] as [string, string]] : []), ["emaily", "E-maily"], ["nastavenia", "Nastavenia webu"], ["pouzivatelia", "Používatelia a 2FA"]];
   return (
     <div className="adm">
       <aside>
@@ -73,7 +73,7 @@ function Home() {
   const [reset, ] = [async () => { await adminApi.resetDemo(); toastEl("Demo dáta obnovené"); location.reload(); }];
   if (!d) return <p>Načítavam…</p>;
   const max = Math.max(1, ...d.applicationsByDay.map((x) => x.count));
-  const kp: [string, string | number][] = [["Ponuky celkom", d.jobsTotal], ["Čakajú na schválenie", d.jobsPending], ["Schválené dnes", d.jobsApprovedToday], ["Prihlášky za 7 dní", d.applicationsWeek], ["Aktívni strážcovia", d.watchdogsActive], ["Odoslané e-maily", d.emailsSent], ["Konektory OK", `${d.connectorsOk}/${d.connectorsTotal}`]];
+  const kp: [string, string | number][] = [["Ponuky celkom", d.jobsTotal], ["Čakajú na schválenie", d.jobsPending], ["Schválené dnes", d.jobsApprovedToday], ["Prihlášky za 7 dní", d.applicationsWeek], ...(FEATURES.watchdog ? [["Aktívni strážcovia", d.watchdogsActive] as [string, number]] : []), ["Odoslané e-maily", d.emailsSent], ["Konektory OK", `${d.connectorsOk}/${d.connectorsTotal}`]];
   return <>
     <Head t="Prehľad" sub="Stav webu a automatických konektorov"><button className="btn sm ghost" style={{ color: "var(--ink)" }} onClick={reset}>Obnoviť demo dáta</button></Head>
     <div className="kpis">{kp.map(([l, v]) => <div className="kpi" key={l}><b>{v}</b><span>{l}</span></div>)}</div>
@@ -107,7 +107,7 @@ function Jobs() {
   const [list, reload] = useLoad<Job[]>(() => adminApi.jobs(st || undefined), [st]);
   const act = async (j: Job, patch: Partial<Job>, msg: string) => { const r = await adminApi.updateJob(j.id, patch); toastEl(r.alertsSent ? `${msg}. Strážcovia: odoslaných ${r.alertsSent} upozornení` : msg); reload(); };
   return <>
-    <Head t="Ponuky" sub="Schvaľovanie ponúk. Schválenie spustí okamžité upozornenia strážcom (pozri E-maily)." />
+    <Head t="Ponuky" sub={FEATURES.watchdog ? "Schvaľovanie ponúk. Schválenie spustí okamžité upozornenia strážcom (pozri E-maily)." : "Schvaľovanie ponúk."} />
     <div className="tabs">{([["pending", "Čakajú"], ["approved", "Schválené"], ["rejected", "Zamietnuté"], ["expired", "Expirované"], ["", "Všetky"]] as const).map(([k, l]) => <button key={k} className={st === k ? "on" : ""} onClick={() => setSt(k as JobStatus | "")}>{l}</button>)}</div>
     <div className="tw"><table className="tbl"><thead><tr><th>Ponuka</th><th>Miesto</th><th>Odmena</th><th>Zdroj</th><th>Stav</th><th></th></tr></thead><tbody>
       {list?.map((j) => <tr key={j.id}>
@@ -132,9 +132,9 @@ const appDetails = (a: AppRow) => [
 function Applications() {
   const [list, reload] = useLoad<AppRow[]>(() => adminApi.applications());
   return <>
-    <Head t="Prihlášky" sub="Prihlášky z webového formulára" />
+    <Head t="Prihlášky" sub="Prihlášky na konkrétne ponuky aj zo všeobecného formulára" />
     <div className="tw"><table className="tbl"><thead><tr><th>Uchádzač</th><th>Ponuka</th><th>Kontakt</th><th>Detaily</th><th>Stav</th></tr></thead><tbody>
-      {list?.map((a) => <tr key={a.id}><td><b>{a.name}</b><br /><small>{fmtDateTime(a.createdAt)}</small></td><td>{a.jobTitle}<br /><small>{a.jobRef}</small></td>
+      {list?.map((a) => <tr key={a.id}><td><b>{a.name}</b><br /><small>{fmtDateTime(a.createdAt)}</small></td><td>{a.jobTitle}<br /><small>{[a.jobRef, a.profession].filter(Boolean).join(" · ")}</small></td>
         <td>{a.phone}{a.whatsapp ? " (WA)" : ""}<br /><small>{a.email}</small></td>
         <td><small>{appDetails(a).map((l) => <span key={l}>{l}<br /></span>)}{a.hasCv ? "CV priložené" : a.cvFileName ? a.cvFileName : "bez CV"}</small></td>
         <td><select value={a.status} onChange={async (e) => { await adminApi.updateApplication(a.id, { status: e.target.value as AppRow["status"] }); reload(); }}>{Object.entries({ new: "nová", contacted: "kontaktovaný", placed: "umiestnený", rejected: "zamietnutý" }).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></td></tr>)}
@@ -170,7 +170,7 @@ function Emails() {
   const kinds: Record<string, string> = { "application-admin": "prihláška → admin", "application-confirm": "prihláška → uchádzač", "contact-admin": "kontakt → admin", "watchdog-confirm": "strážca: potvrdenie", "watchdog-instant": "strážca: ihneď", "watchdog-digest": "strážca: denný prehľad", test: "test" };
   return <>
     <Head t="E-maily" sub="V ukážke sa nič neposiela. Každý e-mail sa uloží sem. Po pripojení Brevo (kľúč v Nastaveniach) pôjdu reálne." />
-    {!list?.length && <div className="empty">Zatiaľ žiadne e-maily. Odošli prihlášku, nastav strážcu alebo schváľ ponuku.</div>}
+    {!list?.length && <div className="empty">Zatiaľ žiadne e-maily. Odošli prihlášku na webe.</div>}
     {!!list?.length && <div className="tw"><table className="tbl"><thead><tr><th>Čas</th><th>Typ</th><th>Komu</th><th>Predmet</th><th></th></tr></thead><tbody>
       {list.map((e) => <tr key={e.id}><td>{fmtDateTime(e.createdAt)}</td><td><Pill s="new" label={kinds[e.kind]} /></td><td>{e.to}</td><td>{e.subject}</td><td><button className="btn sm" onClick={async () => setOpen(await adminApi.email(e.id))}>Náhľad</button></td></tr>)}
     </tbody></table></div>}
@@ -192,7 +192,7 @@ function Settings() {
       <div className="fld"><label>Poskytovateľ</label><select value={s.emailProvider} onChange={(e) => up("emailProvider", e.target.value)}><option value="log">Len log (demo)</option><option value="brevo">Brevo</option></select></div>
       <div className="fld"><label>Brevo API kľúč (nastavuje sa na serveri)</label><input disabled value={s.brevoApiKeyMasked || "nenastavený"} /></div>
       <div className="fld"><label>Príjemcovia prihlášok (po jednom na riadok)</label><textarea rows={3} value={s.adminRecipients.join("\n")} onChange={(e) => up("adminRecipients", e.target.value.split("\n").map((x) => x.trim()).filter(Boolean))} /></div>
-      <F k="watchdogDigestHour" l="Hodina denného prehľadu (0–23)" type="number" /></div>
+      {FEATURES.watchdog && <F k="watchdogDigestHour" l="Hodina denného prehľadu (0–23)" type="number" />}</div>
   </>;
 }
 
@@ -214,7 +214,7 @@ export function AdminRoutes() {
     <Route path="login" element={<Login />} />
     <Route element={<Shell />}>
       <Route index element={<Home />} /><Route path="pripojenia" element={<Connectors />} /><Route path="ponuky" element={<Jobs />} />
-      <Route path="prihlasky" element={<Applications />} /><Route path="spravy" element={<Messages />} /><Route path="strazcovia" element={<Watchdogs />} />
+      <Route path="prihlasky" element={<Applications />} /><Route path="spravy" element={<Messages />} />{FEATURES.watchdog && <Route path="strazcovia" element={<Watchdogs />} />}
       <Route path="emaily" element={<Emails />} /><Route path="nastavenia" element={<Settings />} /><Route path="pouzivatelia" element={<Users />} />
     </Route>
   </Routes>;

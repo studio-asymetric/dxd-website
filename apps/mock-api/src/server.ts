@@ -4,7 +4,7 @@ import { cors } from "hono/cors";
 import type {
   ApplicationInput, ContactInput, Dashboard, Job, JobFilters, Meta, Paged, Reference, SiteSettings, Watchdog, WatchdogInput,
 } from "@dxd/contract";
-import { CONTRACT_LABELS } from "@dxd/contract";
+import { CONTRACT_LABELS, FEATURES } from "@dxd/contract";
 import { PROFESSIONS } from "./data.ts";
 import { deliver, jobBlock, layout, siteUrl } from "./mail.ts";
 import { enrichPhotos } from "./photos.ts";
@@ -63,6 +63,7 @@ function describeWatchdog(w: WatchdogInput) {
 }
 
 async function fireInstantAlerts(job: Job) {
+  if (!FEATURES.watchdog) return;
   for (const w of store.watchdogs) {
     if (!w.active || !w.confirmed || w.frequency === "daily" || !matches(w, job)) continue;
     await deliver(store, w.email, `Nová ponuka: ${job.title}, ${job.location.city}`, "watchdog-instant",
@@ -73,6 +74,7 @@ async function fireInstantAlerts(job: Job) {
 }
 
 async function runDigest() {
+  if (!FEATURES.watchdog) return 0;
   let sent = 0;
   for (const w of store.watchdogs) {
     if (!w.active || !w.confirmed || w.frequency === "instant") continue;
@@ -104,6 +106,7 @@ app.get("/meta", (c) => {
   const tc = count(jobs.flatMap((j) => j.tags));
   const meta: Meta = {
     professions: PROFESSIONS.map((p) => ({ key: p.key, label: p.label, count: pc.get(p.key) ?? 0 })).filter((p) => p.count),
+    allProfessions: PROFESSIONS.map((p) => ({ key: p.key, label: p.label })),
     cities: [...cc].map(([city, count]) => ({ city, region: jobs.find((j) => j.location.city === city)!.location.region, count })).sort((a, b) => b.count - a.count),
     tags: [...tc].map(([tag, count]) => ({ tag, count })).sort((a, b) => b.count - a.count),
     contractTypes: Object.entries(CONTRACT_LABELS).map(([key, label]) => ({ key: key as keyof typeof CONTRACT_LABELS, label })),
@@ -119,17 +122,22 @@ app.get("/jobs", (c) => {
   return c.json(res);
 });
 
-// Sample reels (invented people, poster images only). Replace with real clips: set videoUrl to an mp4.
+// Projects are real DXD jobs with their own photos. Client names stay out, and only photos without people are used
+// (both need consent first).
+// Reviews are SAMPLE CONTENT: names and quotes are invented. Replace them with real ones and drop `sample`.
 const REFERENCES: Reference[] = [
-  { id: "ref_1", kind: "during", posterUrl: "photos/welder-mask.jpg", workerName: "Martin", profession: "Zvárač MIG/MAG", city: "Mannheim", stay: "5. mesiac", quote: "Dohodnuté bolo všetko, čo mi sľúbili. Faktúra chodí na čas a ubytovanie je pri hale." },
-  { id: "ref_2", kind: "after", posterUrl: "photos/scaffold-tall.jpg", workerName: "Peter", profession: "Lešenár", city: "Hamburg", stay: "8 mesiacov", quote: "Po návrate som si hneď našiel ďalšiu zákazku cez DXD. Nemusel som nič riešiť sám." },
-  { id: "ref_3", kind: "during", posterUrl: "photos/warehouse-jacket.jpg", workerName: "Jozef", profession: "Skladník", city: "Mníchov", stay: "2. mesiac", quote: "Prvýkrát v Nemecku a bál som sa jazyka. Na mieste mi všetko vysvetlili po slovensky." },
-  { id: "ref_4", kind: "after", posterUrl: "photos/welding-workshop.jpg", workerName: "Andrej", profession: "Zvárač oceľových konštrukcií", city: "Norimberg", stay: "1 rok", quote: "Za rok som si odložil viac než za tri doma. Určite by som išiel znova." },
-  { id: "ref_5", kind: "during", posterUrl: "photos/scaffold-worker.jpg", workerName: "Lukáš", profession: "Elektrikár", city: "Rastede", stay: "3. mesiac", quote: "Fotovoltika, poriadne náradie, jasný plán na každý týždeň. Takto má vyzerať práca." },
+  { id: "ref_1", kind: "review", sample: true, workerName: "Peter", profession: "Pokrývač", photoUrl: "photos/zakazky/pokryvac.jpg", quote: "Dohodnuté bolo všetko, čo mi sľúbili. Faktúra chodí na čas a ubytovanie je blízko stavby." },
+  { id: "ref_2", kind: "review", sample: true, workerName: "Jozef", profession: "Omietkar", photoUrl: "photos/zakazky/omietkar.jpg", quote: "Prvýkrát v Nemecku a bál som sa jazyka. Na mieste mi všetko vysvetlili po slovensky." },
+  { id: "ref_3", kind: "review", sample: true, workerName: "Marek", profession: "Tesár", photoUrl: "photos/zakazky/tesar.jpg", quote: "Po návrate som cez DXD hneď našiel ďalšiu zákazku. Nemusel som nič riešiť sám." },
+  { id: "ref_4", kind: "project", title: "Šikmá strecha so zateplením", description: "PIR dosky nad krokvami, kontralaty a laty, utesnenie komínov.", profession: "2 pokrývači", city: "Brémy", photoUrl: "photos/zakazky/bremy.jpg" },
+  { id: "ref_5", kind: "project", title: "Ploché strechy", description: "Hydroizolácia a izolácia plochých striech.", profession: "3 pokrývači", city: "Augsburg", photoUrl: "photos/zakazky/augsburg.jpg" },
+  { id: "ref_6", kind: "project", title: "Ručné omietky", description: "Omietky v interiéri.", profession: "3 omietkari", city: "Mudau", photoUrl: "photos/zakazky/mudau.jpg" },
+  { id: "ref_7", kind: "project", title: "Strešné práce", description: "Strešné a pomocné práce.", profession: "2 pracovníci", city: "Warthausen", photoUrl: "photos/zakazky/warthausen.jpg" },
 ];
 app.get("/references", (c) => c.json(REFERENCES));
 
-app.get("/jobs/featured", (c) => c.json(publicJobs().filter((j) => j.featured).slice(0, store.settings.featuredCount)));
+// TOP jobs first, then the newest, so the homepage is never empty while there is any offer.
+app.get("/jobs/featured", (c) => c.json(filterJobs(publicJobs(), {}).slice(0, store.settings.featuredCount)));
 
 app.get("/jobs/:slug", (c) => {
   const j = publicJobs().find((x) => x.slug === c.req.param("slug") || x.id === c.req.param("slug"));
@@ -140,10 +148,10 @@ app.get("/jobs/:slug", (c) => {
 
 app.post("/applications", async (c) => {
   const b = (await c.req.json()) as ApplicationInput;
-  const job = store.jobs.find((j) => j.id === b.jobId);
-  if (!job || !b.name || !b.phone || !b.gdpr) return c.json({ error: "invalid" }, 400);
+  const job = b.jobId ? store.jobs.find((j) => j.id === b.jobId) : undefined;
+  if ((b.jobId && !job) || !b.name || !b.phone || !b.profession || !b.gdpr) return c.json({ error: "invalid" }, 400);
   const { cvBase64, ...rest } = b;
-  const a = { ...rest, id: uid("app_"), jobTitle: job.title, jobRef: job.ref, createdAt: new Date().toISOString(), status: "new" as const };
+  const a = { ...rest, id: uid("app_"), jobTitle: job?.title ?? "Všeobecná prihláška", jobRef: job?.ref ?? "", createdAt: new Date().toISOString(), status: "new" as const };
   if (cvBase64 && b.cvFileName) store.cvs.set(a.id, { name: b.cvFileName, base64: cvBase64 });
   store.applications.unshift(a);
   const yn = (v?: boolean) => (v === undefined ? undefined : v ? "áno" : "nie");
@@ -152,9 +160,9 @@ app.post("/applications", async (c) => {
     ["Nástup od", a.earliestStart], ["CV", a.cvFileName ?? "nepriložené"], ["Poznámka", a.note]] as [string, string | undefined][]).filter(([, v]) => v);
   const table = `<table style="font-size:14px">${rows.map(([k, v]) => `<tr><td style="color:#6b7280;padding-right:12px">${k}</td><td>${v}</td></tr>`).join("")}</table>`;
   for (const to of store.settings.adminRecipients)
-    await deliver(store, to, `Nová prihláška: ${job.ref} ${job.title} – ${a.name}`, "application-admin", layout(`Nová prihláška na ${job.ref}`, `${jobBlock(job)}${table}`));
-  if (a.email) await deliver(store, a.email, `Prijali sme tvoju prihlášku – ${job.title}`, "application-confirm",
-    layout("Ďakujeme, prihláška je u nás", `<p>Ahoj ${a.name.split(" ")[0]}, tvoju prihlášku sme prijali. Náborár sa ti ozve do 24 hodín v pracovný deň.</p>${jobBlock(job)}<p>Ak sa chceš ozvať hneď, volaj ${job.recruiter.phone}.</p>`));
+    await deliver(store, to, `Nová prihláška: ${job ? `${job.ref} ${job.title}` : a.profession} – ${a.name}`, "application-admin", layout(job ? `Nová prihláška na ${job.ref}` : `Nová všeobecná prihláška: ${a.profession}`, `${job ? jobBlock(job) : ""}${table}`));
+  if (a.email) await deliver(store, a.email, `Prijali sme tvoju prihlášku – ${job?.title ?? a.profession}`, "application-confirm",
+    layout("Ďakujeme, prihláška je u nás", `<p>Ahoj ${a.name.split(" ")[0]}, tvoju prihlášku sme prijali. Náborár sa ti ozve do 24 hodín v pracovný deň.</p>${job ? jobBlock(job) : ""}<p>Ak sa chceš ozvať hneď, volaj ${job?.recruiter.phone ?? store.settings.phoneSk}.</p>`));
   return c.json({ ok: true, id: a.id });
 });
 

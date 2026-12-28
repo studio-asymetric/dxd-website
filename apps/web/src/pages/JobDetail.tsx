@@ -1,56 +1,13 @@
-import { useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
-import type { Job } from "@dxd/contract";
-import { CONTRACT_LABELS, DURATION_LABELS } from "@dxd/contract";
+import { CONTRACT_LABELS, DURATION_LABELS, FEATURES } from "@dxd/contract";
 import { api } from "../lib/api";
 import { fmtDate, hoursText, photoUrl, telHref, unitLabel, useTitle, waHref } from "../lib/format";
 import { useCached } from "../lib/useCached";
+import { ApplyForm } from "../components/ApplyForm";
 import { DurationVisual } from "../components/Duration";
 import { JobMap } from "../components/Map";
 import { JobCard } from "../components/JobCard";
 import { Title } from "../components/Title";
-
-function ApplyForm({ job }: { job: Job }) {
-  const [done, setDone] = useState(false);
-  const [err, setErr] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [file, setFile] = useState<File | null>(null);
-  const hp = useRef<HTMLInputElement>(null);
-  const submit = async (e: React.FormEvent<HTMLFormElement>) => {
-    e.preventDefault();
-    if (hp.current?.value) return;
-    const d = new FormData(e.currentTarget);
-    setBusy(true); setErr("");
-    try {
-      let cvBase64: string | undefined;
-      if (file) {
-        if (file.size > 3_000_000) throw new Error("CV môže mať najviac 3 MB");
-        cvBase64 = await new Promise<string>((res) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1]); r.readAsDataURL(file); });
-      }
-      await api.submitApplication({
-        jobId: job.id, name: String(d.get("name")), phone: String(d.get("phone")), profession: job.professionLabel,
-        cvFileName: file?.name, cvBase64, gdpr: d.get("gdpr") === "on",
-      });
-      setDone(true);
-    } catch (x) { setErr((x as Error).message); } finally { setBusy(false); }
-  };
-  if (done) return <div className="msg">Ďakujeme! Prihlášku sme prijali, náborár sa ti ozve do 24 hodín.</div>;
-  return (
-    <form className="form" onSubmit={submit}>
-      <input ref={hp} className="hp" name="website" tabIndex={-1} autoComplete="off" />
-      <div className="fld"><label htmlFor="ap-name">Meno a priezvisko</label><input id="ap-name" name="name" autoComplete="name" required /></div>
-      <div className="fld"><label htmlFor="ap-phone">Telefón</label><input id="ap-phone" name="phone" type="tel" autoComplete="tel" required /></div>
-      <div className="fld">
-        <span className="lb" id="ap-cv">Životopis (nepovinné)</span>
-        {/* The native file button shows the browser's language, so the input is hidden behind our own label. */}
-        <label className="filepick"><input type="file" accept=".pdf,.doc,.docx" aria-labelledby="ap-cv ap-cvname" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /><b>Vybrať súbor</b><span id="ap-cvname">{file?.name ?? "PDF alebo Word"}</span></label>
-      </div>
-      <label className="check"><input type="checkbox" name="gdpr" required /><span>Súhlasím so spracovaním osobných údajov (<Link to="/gdpr" target="_blank">GDPR</Link>)</span></label>
-      {err && <div className="msg err" role="alert">{err}</div>}
-      <button className="btn big" disabled={busy}>{busy ? "Odosielam…" : "Odoslať prihlášku"}</button>
-    </form>
-  );
-}
 
 export function JobDetail() {
   const { slug } = useParams();
@@ -65,7 +22,7 @@ export function JobDetail() {
       <section className="dhero on-dark">
         <div className="ph" style={{ backgroundImage: `url(${photoUrl(job.photo.url)})` }} />
         <div className="wrap">
-          <div><span className="eyebrow">Zákazka v Nemecku, {job.location.city} · {job.ref}</span></div>
+          <div><span className="eyebrow">{job.location.city}, {job.location.region}</span></div>
           <Title as="h1" text={job.title} />
           <div className="chips">{job.tags.slice(0, 8).map((t) => <Link key={t} to={`/prace?tags=${encodeURIComponent(t)}`} className="chip">{t}</Link>)}</div>
           <button type="button" className="btn light big toform" onClick={() => document.getElementById("prihlaska")?.scrollIntoView()}>Vyplniť prihlášku</button>
@@ -100,13 +57,12 @@ export function JobDetail() {
             <div className="or">ALEBO ZAVOLAJ</div>
             <div className="callalt">
               <a href={telHref(job.recruiter.phone)}>{job.recruiter.phone}</a>
-              {job.recruiter.whatsapp && <a href={waHref(job.recruiter.phone, `Dobrý deň, mám záujem o ponuku ${job.ref} ${job.title}.`)}>WhatsApp</a>}
-              <span>Uveď kód ponuky {job.ref}</span>
+              {job.recruiter.whatsapp && <a href={waHref(job.recruiter.phone, `Dobrý deň, mám záujem o ponuku ${job.title}, ${job.location.city}.`)}>WhatsApp</a>}
             </div>
           </div>
         </aside>
         <div className="drest">
-          <div className="panel wdpanel">
+          {FEATURES.watchdog && <div className="panel wdpanel">
             <h3>Nechceš zmeškať podobné ponuky?</h3>
             <p className="wdlead">Strážca ti pošle e-mail, keď pribudne nová ponuka: <b>{job.professionLabel}, {job.location.city}</b>.</p>
             <ol className="wdsteps">
@@ -116,7 +72,7 @@ export function JobDetail() {
             </ol>
             <Link className="btn" to={wd}>🔔 Nastaviť strážcu: {job.professionLabel}, {job.location.city}</Link>
             <p className="wdnote">Strážcu zrušíš kedykoľvek odkazom v e-maile s ponukami.</p>
-          </div>
+          </div>}
           {similar.length > 0 && <><h3 className="simhd">Podobné ponuky</h3><div className="grid simgrid">{similar.map((j) => <JobCard key={j.id} job={j} />)}</div></>}
         </div>
       </div>

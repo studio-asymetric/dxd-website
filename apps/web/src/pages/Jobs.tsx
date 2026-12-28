@@ -1,7 +1,7 @@
 import { useCallback, useState } from "react";
 import { useLocation, useNavigate, useSearchParams, Link } from "react-router-dom";
 import type { JobFilters } from "@dxd/contract";
-import { DURATION_LABELS } from "@dxd/contract";
+import { DURATION_LABELS, FEATURES } from "@dxd/contract";
 import { api } from "../lib/api";
 import { useTitle } from "../lib/format";
 import { useCached } from "../lib/useCached";
@@ -35,7 +35,7 @@ export function Jobs() {
   const showResults = () => { setAdv(false); requestAnimationFrame(() => document.getElementById("vysledky")?.scrollIntoView()); };
   return (
     <div className="page"><div className="wrap">
-      <span className="eyebrow">Zákazky v Nemecku</span><h1>Ponuky práce</h1>
+      <h1>Ponuky práce</h1>
       <div className={`jobsearch ${adv ? "open" : ""}`}>
       <div className="filters" id="filtre">
         <div className="fld main"><label>Hľadať</label><input value={f.q} onChange={(e) => set("q", e.target.value)} placeholder="elektrikár, Mníchov…" /></div>
@@ -56,10 +56,10 @@ export function Jobs() {
         <div className="tabs" style={{ margin: 0 }}>
           <button className={view === "list" ? "on" : ""} onClick={() => setView("list")}>Zoznam</button>
           <button className={view === "map" ? "on" : ""} onClick={() => setView("map")}>Mapa</button>
-          <Link className="btn sm" to={wdUrl}>🔔 Strážca pre toto hľadanie</Link>
+          {FEATURES.watchdog && <Link className="btn sm" to={wdUrl}>🔔 Strážca pre toto hľadanie</Link>}
         </div>
       </div>
-      {res && res.total === 0 && <div className="empty"><h3>Nič sme nenašli</h3><p>Nastav strážcu a pošleme ti e-mail, keď pribudne zodpovedajúca ponuka.</p><Link className="btn" to={wdUrl}>Nastaviť strážcu</Link></div>}
+      {res && res.total === 0 && <div className="empty"><h3>Nič sme nenašli</h3>{FEATURES.watchdog ? <><p>Nastav strážcu a pošleme ti e-mail, keď pribudne zodpovedajúca ponuka.</p><Link className="btn" to={wdUrl}>Nastaviť strážcu</Link></> : <><p>Nechaj nám číslo a profesiu. Ozveme sa, keď budeme mať prácu pre teba.</p><Link className="btn" to="/kontakt">Vyplniť prihlášku</Link></>}</div>}
       {view === "list" ? <div className="grid">{res?.items.map((j) => <JobCard key={j.id} job={j} />)}</div> : res && <JobsMap jobs={res.items} onOpen={open} />}
       {view === "list" && pages > 1 && <div className="tabs" style={{ marginTop: 28, justifyContent: "center" }}>{Array.from({ length: pages }, (_, i) => <button key={i} className={res!.page === i + 1 ? "on" : ""} onClick={() => { const n = new URLSearchParams(sp); n.set("page", String(i + 1)); setSp(n); }}>{i + 1}</button>)}</div>}
     </div></div>

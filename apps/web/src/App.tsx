@@ -1,4 +1,5 @@
 import { Route, Routes } from "react-router-dom";
+import { FEATURES } from "@dxd/contract";
 import { Layout } from "./components/Layout";
 import { Home } from "./pages/Home";
 import { Jobs } from "./pages/Jobs";
@@ -16,8 +17,8 @@ export default function App() {
         <Route path="prace" element={<Jobs />} />
         <Route path="prace/:slug" element={<JobDetail />} />
         <Route path="kontakt" element={<Contact />} />
-        <Route path="strazca" element={<WatchdogPage />} />
-        <Route path="strazca/:token" element={<WatchdogManage />} />
+        {FEATURES.watchdog && <Route path="strazca" element={<WatchdogPage />} />}
+        {FEATURES.watchdog && <Route path="strazca/:token" element={<WatchdogManage />} />}
         <Route path="gdpr" element={<Legal title="Ochrana osobných údajov" />} />
         <Route path="obchodne-podmienky" element={<Legal title="Obchodné podmienky" />} />
         <Route path="*" element={<Legal title="Stránka sa nenašla" />} />
