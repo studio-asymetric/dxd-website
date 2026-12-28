@@ -50,7 +50,7 @@ section[id]{scroll-margin-top:68px}
 .jc .pay{font:800 34px var(--display);font-stretch:100%}.jc .pay small{font:400 15px var(--body);font-stretch:100%;opacity:.8;margin-left:8px}
 .jc .pay2{font-size:16px;display:flex;justify-content:space-between;opacity:.9}
 .terms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;border-top:1px solid rgba(255,255,255,.16);padding-top:12px}.terms:has(+.btn){margin-bottom:auto}.terms .dur{grid-column:1/-1}
-.terms div>span{font-size:14px;opacity:.75;display:block}.terms b{display:block;font-size:17px;line-height:1.3}
+.terms div>span{font-size:14px;opacity:.75;display:block}.terms b{display:block;font-size:19px;line-height:1.25}
 /* the title link covers the whole card; the button sits above it and goes straight to the form */
 .jc h3 a{color:inherit;text-decoration:none}.jc h3 a:after{content:"";position:absolute;inset:0;z-index:1}.jc h3 a:focus-visible:after{outline:3px solid var(--blue);outline-offset:2px}
 .jc .btn{position:relative;z-index:2;justify-content:center;margin-top:6px}
@@ -70,7 +70,7 @@ section[id]{scroll-margin-top:68px}
 .dur .seg.off{background:rgba(127,140,170,.25)}
 .dur .now{position:absolute;top:-4px;bottom:-4px;width:2px;background:#ffb020;z-index:2}
 /* on cards the dates lead and the bar is only a thin line under them */
-.jc .dur .bar{height:5px}.jc .dur .now{top:-3px;bottom:-3px}
+.jc .dur .bar{height:3px;opacity:.45}.jc .dur .now{display:none}
 .dark .dur .seg.off,.jc .dur .seg.off{background:rgba(255,255,255,.18)}
 .jc .dur .seg{background:#4d78ff}.jc .dur .seg.past{background:#2f4fb3}.jc .dur .seg.dot{border-color:#4d78ff;background:none}
 /* filters */

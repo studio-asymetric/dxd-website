@@ -2,8 +2,9 @@ import type { Duration, Job, Rate } from "@dxd/contract";
 
 export const asset = (p: string) => `${import.meta.env.BASE_URL}${p.replace(/^\//, "")}`;
 export const photoUrl = (u: string) => (u.startsWith("http") ? u : u.startsWith(import.meta.env.BASE_URL) ? u : asset(u));
-export const fmtDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("sk-SK", { day: "numeric", month: "numeric", year: "numeric" }) : "");
-export const fmtShort = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("sk-SK", { day: "numeric", month: "numeric" }) : "");
+// Non-breaking spaces keep a date such as "11. 3." on one line.
+export const fmtDate = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("sk-SK", { day: "numeric", month: "numeric", year: "numeric" }).replace(/\s/g, "\u00a0") : "");
+export const fmtShort = (iso: string | null) => (iso ? new Date(iso).toLocaleDateString("sk-SK", { day: "numeric", month: "numeric" }).replace(/\s/g, "\u00a0") : "");
 export const unitLabel = (r: Rate) => (r.unit === "hour" ? "€/hod." : r.unit === "day" ? "€/deň" : "€/mesiac");
 export const rateText = (r: Rate) => `${r.amount.toLocaleString("sk-SK")} ${unitLabel(r)}`;
 export const topRate = (j: Job) => [...j.rates].sort((a, b) => b.amount - a.amount)[0];
@@ -16,7 +17,7 @@ export const jobsText = (n: number) => count(n, "ponuka", "ponuky", "ponúk");
 export const startText = (d: Duration) => (d.start ? fmtDate(d.start) : "priebežne");
 /** How long the job runs, in words: "9 týždňov, do 11. 3.", "dlhodobo", "sezónne, 4 mesiace". */
 export const lengthText = (d: Duration) =>
-  d.type === "fixed" && d.start && d.end ? `${weeksText(Math.max(1, Math.ceil(daysBetween(d.start, d.end) / 7)))}, do ${fmtShort(d.end)}`
+  d.type === "fixed" && d.start && d.end ? `${weeksText(Math.max(1, Math.ceil(daysBetween(d.start, d.end) / 7)))}, do\u00a0${fmtShort(d.end)}`
     : d.type === "seasonal" ? `sezónne${d.seasonMonths?.length ? `, ${monthsText(d.seasonMonths.length)}` : ""}` : "dlhodobo";
 /** The same for the detail page, as a large length and the dates under it. */
 export const lengthParts = (d: Duration): { length: string; dates: string } =>
