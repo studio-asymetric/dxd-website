@@ -8,6 +8,7 @@ import { useCached } from "../lib/useCached";
 import { DurationVisual } from "../components/Duration";
 import { JobMap } from "../components/Map";
 import { JobCard } from "../components/JobCard";
+import { Title } from "../components/Title";
 
 function ApplyForm({ job }: { job: Job }) {
   const [done, setDone] = useState(false);
@@ -71,7 +72,7 @@ export function JobDetail() {
         <div className="ph" style={{ backgroundImage: `url(${photoUrl(job.photo.url)})` }} />
         <div className="wrap">
           <div><span className="eyebrow">Zákazka v Nemecku, {job.location.city} · {job.ref}</span></div>
-          <h1>{job.title}</h1>
+          <Title as="h1" text={job.title} />
           <div className="chips">{job.tags.slice(0, 8).map((t) => <Link key={t} to={`/prace?tags=${encodeURIComponent(t)}`} className="chip">{t}</Link>)}</div>
           <button type="button" className="btn light big toform" onClick={() => document.getElementById("prihlaska")?.scrollIntoView()}>Vyplniť prihlášku</button>
         </div>
@@ -91,11 +92,11 @@ export function JobDetail() {
             <DurationVisual d={job.duration} hours={job.hoursPerWeek} large />
           </div>
           <div className="panel"><h3>O ponuke</h3><p>{job.description}</p></div>
-          <div className="panel" style={{ display: "grid", gap: 26, gridTemplateColumns: "repeat(auto-fit,minmax(240px,1fr))" }}>
+          <div className="panel" style={{ display: "grid", gap: 26, gridTemplateColumns: "repeat(auto-fit,minmax(min(240px,100%),1fr))" }}>
             <div><h3>Čo potrebujete</h3><ul className="ck">{job.requirements.map((r) => <li key={r}>{r}</li>)}{job.languages.map((l) => <li key={l.lang}>{l.lang === "DE" ? "Nemčina" : "Angličtina"} {l.level}</li>)}</ul></div>
             <div><h3>Ponúkame</h3><ul className="ck">{job.offers.map((r) => <li key={r}>{r}</li>)}</ul></div>
           </div>
-          <div className="panel"><h3>Miesto: {job.location.city}, {job.location.region}</h3><JobMap job={job} /><p style={{ fontSize: 13, color: "var(--mute)", marginBottom: 0 }}>Presnú adresu pracoviska dostaneš pri dohode s náborárom.</p></div>
+          <div className="panel"><h3>Miesto: {job.location.city}</h3><p className="region">{job.location.region}</p><JobMap job={job} /><p style={{ fontSize: 13, color: "var(--mute)", marginBottom: 0 }}>Presnú adresu pracoviska dostaneš pri dohode s náborárom.</p></div>
         </div>
         <aside id="prihlaska" className="stick apply">
           <div className="panel">
@@ -110,7 +111,7 @@ export function JobDetail() {
           </div>
         </aside>
         <div className="drest">
-          <div className="panel" style={{ background: "var(--bg)" }}>
+          <div className="panel wdpanel">
             <h3>Nechceš zmeškať podobné ponuky?</h3>
             <p className="wdlead">Strážca ti pošle e-mail, keď pribudne nová ponuka: <b>{job.professionLabel}, {job.location.city}</b>.</p>
             <ol className="wdsteps">

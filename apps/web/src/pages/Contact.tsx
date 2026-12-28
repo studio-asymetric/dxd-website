@@ -14,7 +14,7 @@ export function Contact() {
   };
   const p = site?.phoneSk ?? "+421 948 884 804";
   return (
-    <div className="page"><div className="wrap" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(320px,1fr))", gap: 40 }}>
+    <div className="page"><div className="wrap" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(320px,100%),1fr))", gap: 40 }}>
       <div>
         <span className="eyebrow">Kontakt</span><h1>Ozvi sa nám</h1>
         <div className="callbox" style={{ maxWidth: 420 }}>
