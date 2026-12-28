@@ -1,4 +1,5 @@
-@font-face{font-family:"CHANEY Wide";src:url(/fonts/CHANEY-Wide.otf) format("opentype");font-display:swap}
+/* The font has a single, already heavy weight. The range stops browsers from thickening it artificially, which made the letters run together. */
+@font-face{font-family:"CHANEY Wide";font-weight:100 900;src:url(/fonts/CHANEY-Wide.otf) format("opentype");font-display:swap}
 @font-face{font-family:"Atkinson Hyperlegible";font-weight:400;src:url(/fonts/AtkinsonHyperlegible-Regular.ttf) format("truetype");font-display:swap}
 @font-face{font-family:"Atkinson Hyperlegible";font-weight:700;src:url(/fonts/AtkinsonHyperlegible-Bold.ttf) format("truetype");font-display:swap}
 :root{--blue:#003DFF;--night:#050D1F;--white:#fff;--ink:#050D1F;--mute:#5b6577;--line:#e3e7ef;--bg:#f4f6fb;--ok:#0a8f4e;--warn:#c27a00;--bad:#c62828;
