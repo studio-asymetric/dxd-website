@@ -21,7 +21,7 @@ export function Privacy() {
           <li>kontakt pre otázky k osobným údajom a či má DXD zodpovednú osobu,</li>
           <li>ako dlho sa uchovávajú prihlášky a prílohy a kto ich maže,</li>
           <li>právny základ pre jednotlivé účely,</li>
-          <li>či je formulár A1 potrebný už pri prihláške, pretože môže obsahovať rodné číslo,</li>
+          <li>právny základ pre rodné číslo, ktoré môže byť vo formulári A1 (formulár je pri prihláške povinný),</li>
           <li>či a ktoré údaje dostávajú klienti v Nemecku,</li>
           <li>kto má prístup k priečinkom na Google Drive, na aký účet sú vedené a aká zmluva s Googlom platí,</li>
           <li>kto prevádzkuje server webu a kde je,</li>
