@@ -1,4 +1,4 @@
-import { useLayoutEffect } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { useLocation, useNavigationType } from "react-router-dom";
 
 type Saved = { y: number; height: number };
@@ -23,10 +23,12 @@ export function useScrollMemory() {
   const loc = useLocation();
   const type = useNavigationType();
   const key = `${PREFIX}${loc.key}:${loc.pathname}${loc.search}`;
+  const visit = useRef({ key: "", path: "", newPage: true });
   // Layout effect: runs before the browser paints, so the top of the page never flashes.
   useLayoutEffect(() => {
+    if (visit.current.key !== key) visit.current = { key, path: loc.pathname, newPage: visit.current.path !== loc.pathname };
     const saved = type === "POP" ? read(key) : null;
-    let raf = 0, timer = 0, restoring = false;
+    let raf = 0, restoring = false;
     const save = () => { if (!restoring) sessionStorage.setItem(key, JSON.stringify({ y: window.scrollY, height: pageHeight() })); };
     const stop = () => { restoring = false; cancelAnimationFrame(raf); };
 
@@ -41,8 +43,16 @@ export function useScrollMemory() {
         else raf = requestAnimationFrame(hold);
       };
       hold();
+    } else if (loc.hash && visit.current.newPage) {
+      // Coming from another page: open right at the section, and stay on it while content above it loads.
+      const start = performance.now();
+      const follow = () => {
+        document.getElementById(loc.hash.slice(1))?.scrollIntoView();
+        if (performance.now() - start < 3000) raf = requestAnimationFrame(follow);
+      };
+      follow();
     } else if (loc.hash) {
-      timer = window.setTimeout(() => document.getElementById(loc.hash.slice(1))?.scrollIntoView({ behavior: "smooth" }), 80);
+      document.getElementById(loc.hash.slice(1))?.scrollIntoView({ behavior: "smooth" });
     } else if (type === "PUSH") {
       window.scrollTo(0, 0);
     }
@@ -52,7 +62,7 @@ export function useScrollMemory() {
     userInput.forEach((e) => window.addEventListener(e, stop, { passive: true }));
     window.addEventListener("scroll", save, { passive: true });
     return () => {
-      stop(); clearTimeout(timer);
+      stop();
       userInput.forEach((e) => window.removeEventListener(e, stop));
       window.removeEventListener("scroll", save);
     };
