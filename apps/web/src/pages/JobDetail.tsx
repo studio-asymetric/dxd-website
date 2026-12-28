@@ -22,9 +22,11 @@ export function JobDetail() {
       <section className="dhero on-dark">
         <div className="ph" style={{ backgroundImage: `url(${photoUrl(job.photo.url)})` }} />
         <div className="wrap">
-          <div><span className="eyebrow">{job.location.city}, {job.location.region}</span></div>
           <Title as="h1" text={job.title} />
-          <div className="chips">{job.tags.slice(0, 8).map((t) => <Link key={t} to={`/prace?tags=${encodeURIComponent(t)}`} className="chip">{t}</Link>)}</div>
+          <div className="chips">
+            <Link to={`/prace?profession=${encodeURIComponent(job.profession)}`} className="chip">{job.professionLabel}</Link>
+            <Link to={`/prace?city=${encodeURIComponent(job.location.city)}`} className="chip">{job.location.city}</Link>
+          </div>
           <button type="button" className="btn light big toform" onClick={() => document.getElementById("prihlaska")?.scrollIntoView()}>Vyplniť prihlášku</button>
         </div>
       </section>
