@@ -82,6 +82,7 @@ function Home() {
   const { data: d, error } = useLoad(live.overview);
   if (!d) return <Loading error={error} />;
   const warnings = [
+    !d.noticesOn && "O nových prihláškach nikomu nechodí e-mail. Kým sa to nenastaví, kontroluj ich tu.",
     !d.deliveryOn && "Google tabuľka nie je pripojená. Prihlášky sa ukladajú iba tu.",
     d.deliveriesFailing > 0 && `Prihlášky, ktoré sa nepodarilo poslať do Google tabuľky: ${d.deliveriesFailing}. Sú uložené tu a posielanie sa opakuje.`,
     d.deliveriesToCheck > 0 && `Prihlášky, pri ktorých treba pozrieť do Google tabuľky, či tam už sú: ${d.deliveriesToCheck}. Nájdeš ich v časti Prihlášky.`,

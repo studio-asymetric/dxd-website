@@ -123,7 +123,7 @@ export function createApp({ cfg, db, files, delivery, auth }: { cfg: Config; db:
     const apps = listApplications(db, delivery.on);
     const o: Overview = {
       jobsPublished: publicJobs(db).length, applicationsNew: apps.filter((a) => a.status === "new").length,
-      applicationsWeek: apps.filter((a) => a.createdAt > daysAgo(7)).length, deliveryOn: delivery.on,
+      applicationsWeek: apps.filter((a) => a.createdAt > daysAgo(7)).length, deliveryOn: delivery.on, noticesOn: delivery.on || !!cfg.mail,
       deliveriesWaiting: apps.filter((a) => a.delivery.state === "waiting").length, deliveriesToCheck: apps.filter((a) => a.delivery.state === "check").length, deliveriesFailing: apps.filter((a) => a.delivery.state === "failing").length,
       lastBackupAt: getValue<string>(db, "lastBackupAt"), freeDiskMb: files.freeMb(),
     };

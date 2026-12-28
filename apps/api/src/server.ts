@@ -20,6 +20,7 @@ if (!auth.users().length) {
   else console.warn("No admin account exists. Set ADMIN_EMAIL and ADMIN_PASSWORD to create the first one.");
 }
 if (!delivery.on) console.warn("APPS_SCRIPT_URL is not set: applications are stored here and not sent to Google.");
+if (!delivery.on && !cfg.mail) console.warn("BREVO_API_KEY, MAIL_FROM and NOTIFY_EMAILS are not set either: nobody is e-mailed about new applications.");
 
 async function daily() {
   if (cfg.retentionDays) { const n = deleteOld(db, files, cfg.retentionDays); if (n) console.log(`retention: ${n} old applications deleted`); }

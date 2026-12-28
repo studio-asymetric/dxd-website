@@ -27,6 +27,8 @@ export interface Overview {
   applicationsNew: number;
   applicationsWeek: number;
   deliveryOn: boolean;
+  /** Someone gets an e-mail about a new application, from the Google script or from this server. */
+  noticesOn: boolean;
   deliveriesWaiting: number;
   deliveriesFailing: number;
   deliveriesToCheck: number;

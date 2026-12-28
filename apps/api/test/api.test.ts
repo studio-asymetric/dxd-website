@@ -207,6 +207,30 @@ test("a restart in the middle of start is noticed too", async () => {
   assert.equal(rowsOf("Ján Reštart").length, 0);
 });
 
+test("without the script: DXD gets a notice, the admin works, and everything goes out once it is connected", async () => {
+  const bare: Config = { ...cfg, appsScriptUrl: undefined }, mailed: Config = { ...bare, mail: { brevoKey: "k", from: "web@example.sk", notify: ["dxd@example.sk"] } };
+  const appOf = (c: Config) => createApp({ cfg: c, db, files, delivery: new Delivery(c, db, files), auth });
+  const get = async (c: Config, path: string) => (await appOf(c).request(path, { headers: { cookie, "x-dxd-admin": "1" } })).json() as any;
+  assert.equal((await get(bare, "/admin/overview")).noticesOn, false);
+  assert.equal((await get(mailed, "/admin/overview")).noticesOn, true);
+
+  const realFetch = globalThis.fetch, notices: string[] = [], name = "Ján Skorý";
+  globalThis.fetch = async (_url, init) => { notices.push(String(init?.body)); return new Response("{}"); };
+  try {
+    const r = await appOf(mailed).request("/applications", { method: "POST", headers: { "content-type": "application/json", "x-real-ip": "10.1.0.1" },
+      body: JSON.stringify({ ...person, name, phone: "+421 911 222 333", jobId: job.id, ico: "12345678", documents: docs }) });
+    assert.equal(r.status, 200);
+  } finally { globalThis.fetch = realFetch; }
+  assert.equal(notices.length, 1);
+  assert.match(notices[0], /dxd@example\.sk/); assert.doesNotMatch(notices[0], /Skorý|911/);
+  const a = (await get(mailed, "/admin/applications")).find((x: any) => x.name === name);
+  assert.deepEqual([a.delivery.state, a.documents.length, rowsOf(name).length], ["off", 4, 0]);
+  assert.equal((await appOf(mailed).request(`/admin/documents/${a.documents[0].id}`, { headers: { cookie } })).status, 200);
+
+  await delivery.run();
+  assert.deepEqual([(await find(name)).delivery.state, rowsOf(name).length, rowsOf(name)[0].files.length], ["delivered", 1, 4]);
+});
+
 test("documents download only for an admin; deleting removes them; backup restores", async () => {
   const list = await (await call("/admin/applications")).json() as any[], a = list.find((x) => x.documents.length === 4), d = a.documents[0];
   assert.equal((await call(`/admin/documents/${d.id}`, "GET", undefined, { cookie: "" })).status, 401);
