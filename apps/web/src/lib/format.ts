@@ -17,6 +17,10 @@ export const startText = (d: Duration) => (d.start ? fmtDate(d.start) : "priebe�
 export const lengthText = (d: Duration) =>
   d.type === "fixed" && d.start && d.end ? `${weeksText(Math.max(1, Math.ceil(daysBetween(d.start, d.end) / 7)))}, do ${fmtShort(d.end)}`
     : d.type === "seasonal" ? `sezónne${d.seasonMonths?.length ? `, ${monthsText(d.seasonMonths.length)}` : ""}` : "dlhodobo";
+/** The same for the detail page, as a large length and the dates under it. */
+export const lengthParts = (d: Duration): { length: string; dates: string } =>
+  d.type === "fixed" && d.start && d.end ? { length: weeksText(Math.max(1, Math.ceil(daysBetween(d.start, d.end) / 7))), dates: `${fmtDate(d.start)} – ${fmtDate(d.end)}` }
+    : { length: lengthText(d), dates: d.start ? `od ${fmtDate(d.start)}` : "" };
 export const fmtDateTime = (iso: string) => new Date(iso).toLocaleString("sk-SK", { day: "numeric", month: "numeric", hour: "2-digit", minute: "2-digit" });
 export const telHref = (p: string) => `tel:${p.replace(/\s/g, "")}`;
 export const waHref = (p: string, text?: string) => `https://wa.me/${p.replace(/[^\d]/g, "")}${text ? `?text=${encodeURIComponent(text)}` : ""}`;

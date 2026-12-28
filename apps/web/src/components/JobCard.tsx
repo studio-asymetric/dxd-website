@@ -24,7 +24,7 @@ export function JobCard({ job }: { job: Job }) {
         <div className="terms">
           <div><span>Nástup</span><b>{startText(job.duration)}</b></div>
           {job.duration.type !== "rolling" && <div><span>Trvanie</span><b>{lengthText(job.duration)}</b></div>}
-          {job.duration.type === "fixed" && <DurationVisual d={job.duration} hours={job.hoursPerWeek} bare />}
+          {job.duration.type === "fixed" && <DurationVisual d={job.duration} hours={job.hoursPerWeek} />}
         </div>
         <div className="terms">
           <div><span>Rozsah</span><b>{hoursText(job)}</b></div>

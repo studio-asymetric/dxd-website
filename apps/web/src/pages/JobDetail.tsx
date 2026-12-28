@@ -1,7 +1,7 @@
 import { Link, useParams } from "react-router-dom";
-import { CONTRACT_LABELS, DURATION_LABELS, FEATURES } from "@dxd/contract";
+import { CONTRACT_LABELS, FEATURES } from "@dxd/contract";
 import { api } from "../lib/api";
-import { fmtDate, hoursText, photoUrl, telHref, unitLabel, useTitle, waHref } from "../lib/format";
+import { fmtDate, hoursText, lengthParts, photoUrl, telHref, unitLabel, useTitle, waHref } from "../lib/format";
 import { useCached } from "../lib/useCached";
 import { ApplyForm } from "../components/ApplyForm";
 import { DurationVisual } from "../components/Duration";
@@ -16,6 +16,7 @@ export function JobDetail() {
   if (failed && !data) return <div className="page"><div className="wrap"><h1>Ponuka sa nenašla</h1><p>Možno už nie je aktuálna.</p><Link className="btn" to="/prace">Späť na ponuky</Link></div></div>;
   if (!data) return <div className="page"><div className="wrap">Načítavam…</div></div>;
   const { job, similar } = data;
+  const { length, dates } = lengthParts(job.duration);
   const wd = `/strazca?${new URLSearchParams({ tags: job.professionLabel.toLowerCase(), city: job.location.city })}`;
   return (
     <>
@@ -44,7 +45,7 @@ export function JobDetail() {
               <div><span>Počet miest</span><b>{job.positions}</b></div>
             </div>
             {/* An open-ended start has no timeline to draw; "Nástup: priebežne" above says it all. */}
-            {job.duration.type !== "rolling" && <div className="jobdur"><span className="lb">Trvanie: {DURATION_LABELS[job.duration.type]}</span><DurationVisual d={job.duration} hours={job.hoursPerWeek} large /></div>}
+            {job.duration.type !== "rolling" && <div className="jobdur"><span className="lb">Trvanie</span><p><b>{length}</b>{dates && <span>{dates}</span>}</p><DurationVisual d={job.duration} hours={job.hoursPerWeek} /></div>}
           </section>
           <section className="dsec"><h3>O ponuke</h3><p>{job.description}</p></section>
           <section className="dsec cols">
