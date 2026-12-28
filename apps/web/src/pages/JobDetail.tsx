@@ -58,7 +58,6 @@ function ApplyForm({ job }: { job: Job }) {
 
 export function JobDetail() {
   const { slug } = useParams();
-  const formRef = useRef<HTMLElement>(null);
   const [data, setData] = useState<{ job: Job; similar: Job[] } | null>(null);
   const [missing, setMissing] = useState(false);
   useEffect(() => { setData(null); setMissing(false); api.getJob(slug!).then(setData).catch(() => setMissing(true)); }, [slug]);
@@ -75,7 +74,7 @@ export function JobDetail() {
           <div><span className="eyebrow">Zákazka v Nemecku, {job.location.city} · {job.ref}</span></div>
           <h1>{job.title}</h1>
           <div className="chips">{job.tags.slice(0, 8).map((t) => <Link key={t} to={`/prace?tags=${encodeURIComponent(t)}`} className="chip">{t}</Link>)}</div>
-          <button type="button" className="btn light big toform" onClick={() => formRef.current?.scrollIntoView()}>Vyplniť prihlášku</button>
+          <button type="button" className="btn light big toform" onClick={() => document.getElementById("prihlaska")?.scrollIntoView()}>Vyplniť prihlášku</button>
         </div>
       </section>
       <div className="wrap dlayout">
@@ -99,7 +98,7 @@ export function JobDetail() {
           </div>
           <div className="panel"><h3>Miesto: {job.location.city}, {job.location.region}</h3><JobMap job={job} /><p style={{ fontSize: 13, color: "var(--mute)", marginBottom: 0 }}>Presnú adresu pracoviska dostaneš pri dohode s náborárom.</p></div>
         </div>
-        <aside ref={formRef} className="stick apply">
+        <aside id="prihlaska" className="stick apply">
           <div className="panel">
             <h3>Mám záujem</h3>
             <ApplyForm job={job} />
