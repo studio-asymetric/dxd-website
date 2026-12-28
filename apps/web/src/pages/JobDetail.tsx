@@ -72,11 +72,10 @@ export function JobDetail() {
       <section className="dhero on-dark">
         <div className="ph" style={{ backgroundImage: `url(${photoUrl(job.photo.url)})` }} />
         <div className="wrap">
-          <Link to="/prace" style={{ opacity: .8, fontWeight: 700 }}>← Všetky ponuky</Link>
           <div><span className="eyebrow">Zákazka v Nemecku, {job.location.city} · {job.ref}</span></div>
           <h1>{job.title}</h1>
           <div className="chips">{job.tags.slice(0, 8).map((t) => <Link key={t} to={`/prace?tags=${encodeURIComponent(t)}`} className="chip">{t}</Link>)}</div>
-          <button type="button" className="btn big toform" onClick={() => formRef.current?.scrollIntoView()}>Vyplniť prihlášku</button>
+          <button type="button" className="btn light big toform" onClick={() => formRef.current?.scrollIntoView()}>Vyplniť prihlášku</button>
         </div>
       </section>
       <div className="wrap dlayout">

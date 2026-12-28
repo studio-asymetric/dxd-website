@@ -78,7 +78,9 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--blue);border-col
 .empty{padding:50px;text-align:center;background:var(--bg)}
 /* detail */
 .dhero{background:var(--night);color:#fff;position:relative}
-.dhero .ph{background:center/cover;opacity:.5;position:absolute;inset:0}
+/* Blue tint: multiply can only darken the brand blue, so white text stays readable on any photo. */
+.dhero{isolation:isolate}.dhero .ph{background:center/cover;filter:grayscale(1) contrast(.8) brightness(1.15);position:absolute;inset:0;z-index:-2}
+.dhero:before{content:"";position:absolute;inset:0;z-index:-1;background:var(--blue);mix-blend-mode:multiply}
 .dhero .wrap{position:relative;padding-top:60px;padding-bottom:50px}
 .dhero h1{font-size:clamp(32px,5vw,56px);margin:10px 0 14px}
 .dlayout{display:grid;grid-template:"main apply" auto "rest apply" 1fr/minmax(0,1fr) 390px;gap:22px 40px;padding-top:44px;padding-bottom:70px;align-items:start}
