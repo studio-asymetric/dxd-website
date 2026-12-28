@@ -2,12 +2,13 @@ import { serve } from "@hono/node-server";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import type {
-  ApplicationInput, ContactInput, Dashboard, Job, JobFilters, Meta, Paged, Reference, SiteSettings, Watchdog, WatchdogInput,
+  ApplicationInput, ContactInput, Dashboard, Job, JobFilters, Meta, Paged, SiteSettings, Watchdog, WatchdogInput,
 } from "@dxd/contract";
-import { CONTRACT_LABELS, FEATURES } from "@dxd/contract";
+import { CONTRACT_LABELS, DOCUMENT_LABELS, FEATURES, JOB_DOCUMENTS } from "@dxd/contract";
 import { PROFESSIONS } from "./data.ts";
 import { deliver, jobBlock, layout, siteUrl } from "./mail.ts";
 import { enrichPhotos } from "./photos.ts";
+import { REFERENCES } from "./references.ts";
 import { makeJob, resetStore, store } from "./store.ts";
 import { tagEq } from "./tagger.ts";
 import { addDays, isoDate, norm, rng, uid } from "./util.ts";
@@ -109,7 +110,7 @@ app.get("/meta", (c) => {
     allProfessions: PROFESSIONS.map((p) => ({ key: p.key, label: p.label })),
     cities: [...cc].map(([city, count]) => ({ city, region: jobs.find((j) => j.location.city === city)!.location.region, count })).sort((a, b) => b.count - a.count),
     tags: [...tc].map(([tag, count]) => ({ tag, count })).sort((a, b) => b.count - a.count),
-    contractTypes: Object.entries(CONTRACT_LABELS).map(([key, label]) => ({ key: key as keyof typeof CONTRACT_LABELS, label })),
+    contractTypes: Object.entries(CONTRACT_LABELS).map(([key, label]) => ({ key: key as keyof typeof CONTRACT_LABELS, label })).filter((t) => jobs.some((j) => j.contractType === t.key)),
   };
   return c.json(meta);
 });
@@ -122,18 +123,6 @@ app.get("/jobs", (c) => {
   return c.json(res);
 });
 
-// Projects are real DXD jobs with their own photos. Client names stay out, and only photos without people are used
-// (both need consent first).
-// Reviews are SAMPLE CONTENT: names and quotes are invented. Replace them with real ones and drop `sample`.
-const REFERENCES: Reference[] = [
-  { id: "ref_1", kind: "review", sample: true, workerName: "Peter", profession: "Pokrývač", photoUrl: "photos/zakazky/pokryvac.jpg", quote: "Dohodnuté bolo všetko, čo mi sľúbili. Faktúra chodí na čas a ubytovanie je blízko stavby." },
-  { id: "ref_2", kind: "review", sample: true, workerName: "Jozef", profession: "Omietkar", photoUrl: "photos/zakazky/omietkar.jpg", quote: "Prvýkrát v Nemecku a bál som sa jazyka. Na mieste mi všetko vysvetlili po slovensky." },
-  { id: "ref_3", kind: "review", sample: true, workerName: "Marek", profession: "Tesár", photoUrl: "photos/zakazky/tesar.jpg", quote: "Po návrate som cez DXD hneď našiel ďalšiu zákazku. Nemusel som nič riešiť sám." },
-  { id: "ref_4", kind: "project", title: "Šikmá strecha so zateplením", description: "PIR dosky nad krokvami, kontralaty a laty, utesnenie komínov.", profession: "2 pokrývači", city: "Brémy", photoUrl: "photos/zakazky/bremy.jpg" },
-  { id: "ref_5", kind: "project", title: "Ploché strechy", description: "Hydroizolácia a izolácia plochých striech.", profession: "3 pokrývači", city: "Augsburg", photoUrl: "photos/zakazky/augsburg.jpg" },
-  { id: "ref_6", kind: "project", title: "Ručné omietky", description: "Omietky v interiéri.", profession: "3 omietkari", city: "Mudau", photoUrl: "photos/zakazky/mudau.jpg" },
-  { id: "ref_7", kind: "project", title: "Strešné práce", description: "Strešné a pomocné práce.", profession: "2 pracovníci", city: "Warthausen", photoUrl: "photos/zakazky/warthausen.jpg" },
-];
 app.get("/references", (c) => c.json(REFERENCES));
 
 // TOP jobs first, then the newest, so the homepage is never empty while there is any offer.
@@ -149,15 +138,19 @@ app.get("/jobs/:slug", (c) => {
 app.post("/applications", async (c) => {
   const b = (await c.req.json()) as ApplicationInput;
   const job = b.jobId ? store.jobs.find((j) => j.id === b.jobId) : undefined;
-  if ((b.jobId && !job) || !b.name || !b.phone || !b.profession || !b.gdpr) return c.json({ error: "invalid" }, 400);
-  const { cvBase64, ...rest } = b;
-  const a = { ...rest, id: uid("app_"), jobTitle: job?.title ?? "Všeobecná prihláška", jobRef: job?.ref ?? "", createdAt: new Date().toISOString(), status: "new" as const };
-  if (cvBase64 && b.cvFileName) store.cvs.set(a.id, { name: b.cvFileName, base64: cvBase64 });
+  if ((b.jobId && !job) || !b.name || !b.phone || !b.profession || !b.gdpr) return c.json({ error: "Vyplň všetky povinné polia." }, 400);
+  const ico = b.ico?.replace(/\s/g, "") || undefined;
+  if (job ? !/^\d{6,8}$/.test(ico ?? "") : ico && !/^\d{6,8}$/.test(ico)) return c.json({ error: "Zadaj IČO, 6 až 8 číslic." }, 400);
+  const files = b.documents ?? [];
+  if (job && !JOB_DOCUMENTS.every((k) => files.some((f) => f.kind === k && f.base64))) return c.json({ error: "Prilož životopis, formulár A1 aj živnostenský list." }, 400);
+  const a = { ...b, ico, documents: files.map(({ base64, ...f }) => f), id: uid("app_"), jobTitle: job?.title ?? "Všeobecná prihláška", jobRef: job?.ref ?? "", createdAt: new Date().toISOString(), status: "new" as const };
+  // DXD's Google Script (sheet row and a Drive folder per applicant) gets connected here, once we know the format it expects.
+  if (files.length) store.documents.set(a.id, files);
   store.applications.unshift(a);
   const yn = (v?: boolean) => (v === undefined ? undefined : v ? "áno" : "nie");
-  const rows = ([["Meno", a.name], ["Telefón", `${a.phone}${a.whatsapp ? " (WhatsApp)" : ""}`], ["E-mail", a.email], ["Profesia", a.profession],
+  const rows = ([["Meno", a.name], ["Telefón", `${a.phone}${a.whatsapp ? " (WhatsApp)" : ""}`], ["E-mail", a.email], ["IČO", a.ico], ["Profesia", a.profession],
     ["Živnosť", yn(a.hasTradeLicence)], ["A1", yn(a.hasA1)], ["Jazyky", a.languages], ["Auto", yn(a.ownCar)], ["Náradie", yn(a.ownTools)],
-    ["Nástup od", a.earliestStart], ["CV", a.cvFileName ?? "nepriložené"], ["Poznámka", a.note]] as [string, string | undefined][]).filter(([, v]) => v);
+    ["Nástup od", a.earliestStart], ["Prílohy", a.documents.map((f) => `${DOCUMENT_LABELS[f.kind]}: ${f.fileName}`).join("<br>") || "nepriložené"], ["Poznámka", a.note]] as [string, string | undefined][]).filter(([, v]) => v);
   const table = `<table style="font-size:14px">${rows.map(([k, v]) => `<tr><td style="color:#6b7280;padding-right:12px">${k}</td><td>${v}</td></tr>`).join("")}</table>`;
   for (const to of store.settings.adminRecipients)
     await deliver(store, to, `Nová prihláška: ${job ? `${job.ref} ${job.title}` : a.profession} – ${a.name}`, "application-admin", layout(job ? `Nová prihláška na ${job.ref}` : `Nová všeobecná prihláška: ${a.profession}`, `${job ? jobBlock(job) : ""}${table}`));
@@ -312,11 +305,10 @@ admin.patch("/jobs/:id", async (c) => {
   return c.json({ job: j, alertsSent: alerts });
 });
 
-admin.get("/applications", (c) => c.json(store.applications.map((a) => ({ ...a, hasCv: store.cvs.has(a.id) }))));
-admin.get("/applications/:id/cv", (c) => {
-  const cv = store.cvs.get(c.req.param("id"));
-  if (!cv) return c.json({ error: "not_found" }, 404);
-  return c.json(cv);
+admin.get("/applications", (c) => c.json(store.applications));
+admin.get("/applications/:id/documents/:index", (c) => {
+  const file = store.documents.get(c.req.param("id"))?.[Number(c.req.param("index"))];
+  return file ? c.json(file) : c.json({ error: "not_found" }, 404);
 });
 admin.patch("/applications/:id", async (c) => {
   const a = store.applications.find((x) => x.id === c.req.param("id"));

@@ -1,42 +1,61 @@
 import { useId, useRef, useState } from "react";
 import { Link } from "react-router-dom";
-import type { Job } from "@dxd/contract";
+import type { DocumentKind, Job } from "@dxd/contract";
+import { DOCUMENT_LABELS, JOB_DOCUMENTS } from "@dxd/contract";
 import { api } from "../lib/api";
+import { trackApplication } from "../lib/consent";
+import { MAX_FILE, MAX_TOTAL, toBase64 } from "../lib/files";
 import { useCached } from "../lib/useCached";
+import { DocumentField } from "./DocumentField";
 
 const OTHER = "Iná profesia";
 
-/** One form for both ways in: with `job` it applies for that job (profession filled in), without it for work in a profession. */
+/** The long form is replaced by one line, which would otherwise end up above the screen on a phone. */
+const showResult = (el: HTMLElement | null) => el?.scrollIntoView({ block: "center" });
+
+/** One form for both ways in: with `job` it applies for that job (profession filled in, papers required), without it for work in a profession. */
 export function ApplyForm({ job }: { job?: Job }) {
   const uid = useId(); // a job page shows two of these forms
   const meta = useCached("meta", api.meta).data;
   const [done, setDone] = useState(false);
   const [err, setErr] = useState("");
   const [busy, setBusy] = useState(false);
-  const [file, setFile] = useState<File | null>(null);
+  const [docs, setDocs] = useState<Partial<Record<DocumentKind, File[]>>>({});
+  const [missing, setMissing] = useState(false);
   const [profession, setProfession] = useState(job?.professionLabel ?? "");
   const hp = useRef<HTMLInputElement>(null);
   const labels = meta?.allProfessions.map((p) => p.label) ?? [];
   const options = [...(job && !labels.includes(job.professionLabel) ? [job.professionLabel] : []), ...labels, OTHER];
+  const needed = job ? JOB_DOCUMENTS : [];
+  const asked: DocumentKind[] = job ? JOB_DOCUMENTS : ["cv"];
   const submit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     if (hp.current?.value) return;
-    const d = new FormData(e.currentTarget);
-    setBusy(true); setErr("");
+    const form = e.currentTarget;
+    const d = new FormData(form);
+    setErr("");
+    if (needed.some((k) => !docs[k]?.length)) {
+      setMissing(true);
+      requestAnimationFrame(() => form.querySelector(".doc.bad")?.scrollIntoView({ block: "center" }));
+      return;
+    }
+    const files = asked.flatMap((kind) => (docs[kind] ?? []).map((file) => ({ kind, file })));
+    const big = files.find((f) => f.file.size > MAX_FILE);
+    if (big) return setErr(`Súbor ${big.file.name} je príliš veľký (najviac 10 MB). Skús dokument odfotiť.`);
+    if (files.reduce((n, f) => n + f.file.size, 0) > MAX_TOTAL) return setErr("Prílohy sú spolu príliš veľké (najviac 20 MB). Skús ich odfotiť alebo poslať menšie súbory.");
+    setBusy(true);
     try {
-      let cvBase64: string | undefined;
-      if (file) {
-        if (file.size > 3_000_000) throw new Error("CV môže mať najviac 3 MB");
-        cvBase64 = await new Promise<string>((res) => { const r = new FileReader(); r.onload = () => res(String(r.result).split(",")[1]); r.readAsDataURL(file); });
-      }
-      await api.submitApplication({
-        jobId: job?.id, name: String(d.get("name")), phone: String(d.get("phone")), profession,
-        cvFileName: file?.name, cvBase64, gdpr: d.get("gdpr") === "on",
-      });
+      const documents = await Promise.all(files.map(async ({ kind, file }) => ({ kind, fileName: file.name, base64: await toBase64(file) })));
+      await api.submitApplication({ jobId: job?.id, name: String(d.get("name")), phone: String(d.get("phone")), ico: job && String(d.get("ico")).replace(/\s/g, ""), profession, documents, gdpr: d.get("gdpr") === "on" });
+      trackApplication();
       setDone(true);
-    } catch (x) { setErr((x as Error).message); } finally { setBusy(false); }
+    } catch (x) {
+      // The API explains a refusal in a Slovak sentence. A lost connection or a server fault has only a technical message.
+      const m = (x as Error).message;
+      setErr(x instanceof TypeError || !m || m.startsWith("HTTP ") ? "Prihlášku sa nepodarilo odoslať. Skús to znova alebo nám zavolaj." : m);
+    } finally { setBusy(false); }
   };
-  if (done) return <div className="msg" role="status">{job ? "Ďakujeme! Prihlášku sme prijali, náborár sa ti ozve do 24 hodín." : "Ďakujeme! Prihlášku sme prijali. Ozveme sa, keď budeme mať vhodnú zákazku."}</div>;
+  if (done) return <div className="msg" role="status" ref={showResult}>{job ? "Ďakujeme! Prihlášku sme prijali, náborár sa ti ozve do 24 hodín." : "Ďakujeme! Prihlášku sme prijali. Ozveme sa, keď budeme mať vhodnú zákazku."}</div>;
   return (
     <form className="form" onSubmit={submit}>
       <input ref={hp} className="hp" name="website" tabIndex={-1} autoComplete="off" aria-hidden="true" />
@@ -48,11 +67,15 @@ export function ApplyForm({ job }: { job?: Job }) {
       </div>
       <div className="fld"><label htmlFor={`${uid}name`}>Meno a priezvisko</label><input id={`${uid}name`} name="name" autoComplete="name" required /></div>
       <div className="fld"><label htmlFor={`${uid}phone`}>Telefón</label><input id={`${uid}phone`} name="phone" type="tel" autoComplete="tel" required /></div>
-      <div className="fld">
-        <span className="lb" id={`${uid}cv`}>Životopis (nepovinné)</span>
-        {/* The native file button shows the browser's language, so the input is hidden behind our own label. */}
-        <label className="filepick"><input type="file" accept=".pdf,.doc,.docx" aria-labelledby={`${uid}cv ${uid}cvname`} onChange={(e) => setFile(e.target.files?.[0] ?? null)} /><b>Vybrať súbor</b><span id={`${uid}cvname`}>{file?.name ?? "PDF alebo Word"}</span></label>
-      </div>
+      {job && <div className="fld"><label htmlFor={`${uid}ico`}>IČO</label>
+        <input id={`${uid}ico`} name="ico" inputMode="numeric" autoComplete="off" required pattern="\s*(\d\s*){6,8}"
+          onInvalid={(e) => e.currentTarget.setCustomValidity("Zadaj IČO, 6 až 8 číslic.")} onInput={(e) => e.currentTarget.setCustomValidity("")} /></div>}
+      {asked.map((kind) => (
+        <DocumentField key={kind} word={kind === "cv"} hint={kind === "cv" ? "PDF, Word alebo fotka" : "PDF alebo fotka"}
+          label={`${DOCUMENT_LABELS[kind]}${needed.includes(kind) ? "" : " (nepovinné)"}`}
+          files={docs[kind] ?? []} onChange={(f) => setDocs((cur) => ({ ...cur, [kind]: f }))}
+          error={missing && needed.includes(kind) && !docs[kind]?.length ? "Prilož tento dokument." : undefined} />
+      ))}
       <label className="check"><input type="checkbox" name="gdpr" required /><span>Súhlasím so spracovaním osobných údajov (<Link to="/gdpr" target="_blank">GDPR</Link>)</span></label>
       {err && <div className="msg err" role="alert">{err}</div>}
       <button className="btn big" disabled={busy}>{busy ? "Odosielam…" : "Odoslať prihlášku"}</button>

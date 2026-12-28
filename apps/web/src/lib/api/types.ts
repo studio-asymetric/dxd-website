@@ -4,7 +4,6 @@ import type {
 } from "@dxd/contract";
 
 export type PublicSite = Omit<SiteSettings, "brevoApiKeyMasked" | "adminRecipients">;
-export type AppRow = Application & { hasCv?: boolean };
 export type WatchdogRow = Watchdog & { matching: number };
 
 /** Everything the website needs from a backend. Mock and real API both implement this. */
@@ -35,7 +34,7 @@ export interface AdminApi {
   runConnector(id: string): Promise<Connector>;
   jobs(status?: JobStatus): Promise<Job[]>;
   updateJob(id: string, patch: Partial<Job>): Promise<{ job: Job; alertsSent: number }>;
-  applications(): Promise<AppRow[]>;
+  applications(): Promise<Application[]>;
   updateApplication(id: string, patch: Partial<Application>): Promise<Application>;
   messages(): Promise<ContactMessage[]>;
   updateMessage(id: string, patch: Partial<ContactMessage>): Promise<ContactMessage>;

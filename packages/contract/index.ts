@@ -106,12 +106,21 @@ export interface Meta {
   contractTypes: { key: ContractType; label: string }[];
 }
 
+/** Papers an applicant sends. A document can be several files, e.g. photos of its pages. */
+export type DocumentKind = "cv" | "a1" | "tradeLicence";
+export const DOCUMENT_LABELS: Record<DocumentKind, string> = { cv: "Životopis", a1: "Formulár A1", tradeLicence: "Živnostenský list" };
+/** An application for one job is accepted only with all of these. The general form requires none. */
+export const JOB_DOCUMENTS: DocumentKind[] = ["cv", "a1", "tradeLicence"];
+export interface DocumentUpload { kind: DocumentKind; fileName: string; base64: string }
+
 export interface ApplicationInput {
   /** Missing for the general form, where the person looks for work in a profession, not for one job. */
   jobId?: string;
   name: string;
   phone: string;
   profession: string;
+  /** The applicant's company number (IČO), 6 to 8 digits. Required when applying for a job. */
+  ico?: string;
   /** Not asked in the short web form; the recruiter fills these in on the call. Missing means unknown, not "no". */
   whatsapp?: boolean;
   email?: string;
@@ -121,13 +130,14 @@ export interface ApplicationInput {
   ownCar?: boolean;
   ownTools?: boolean;
   earliestStart?: string;
-  cvFileName?: string;
-  cvBase64?: string;
+  documents?: DocumentUpload[];
   note?: string;
   gdpr: boolean;
 }
 
-export interface Application extends Omit<ApplicationInput, "cvBase64"> {
+export interface Application extends Omit<ApplicationInput, "documents"> {
+  /** Without the contents; those are downloaded one by one. */
+  documents: Omit<DocumentUpload, "base64">[];
   id: string;
   jobTitle: string;
   jobRef: string;
@@ -244,6 +254,8 @@ export interface ReviewReference extends ReferenceBase {
   kind: "review";
   quote: string;
   workerName: string;
+  /** Where the review was first published, e.g. Google. Shown as a link, so visitors can check it is real. */
+  source?: { name: string; url: string };
   /** Optional vertical 9:16 video, mp4 (H.264), ideally under 15 s and 8 MB. photoUrl is its poster. */
   videoUrl?: string;
 }
@@ -253,5 +265,7 @@ export interface ProjectReference extends ReferenceBase {
   title: string;
   description: string;
   city: string;
+  /** Longer facts about the job (size, length, number of people, materials). The card then gets a "Viac o zákazke" part. */
+  details?: string[];
 }
 export type Reference = ReviewReference | ProjectReference;
