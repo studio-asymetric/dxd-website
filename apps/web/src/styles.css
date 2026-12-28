@@ -50,7 +50,7 @@ section[id]{scroll-margin-top:68px}
 .jc h3{font-size:21px;text-transform:uppercase}
 .jc .pay{font:800 34px var(--display);font-stretch:100%}.jc .pay small{font:400 15px var(--body);font-stretch:100%;opacity:.8;margin-left:8px}
 .jc .pay2{font-size:16px;display:flex;justify-content:space-between;opacity:.9}
-.terms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;border-top:1px solid rgba(255,255,255,.16);padding-top:12px}.terms:has(+.btn){margin-bottom:auto}.terms .dur{grid-column:1/-1}
+.terms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;border-top:1px solid rgba(255,255,255,.16);padding-top:12px}.terms+.terms{border-top:0;padding-top:0}.terms:has(+.btn){margin-bottom:auto}.terms .dur{grid-column:1/-1}
 .terms div>span{font-size:14px;opacity:.75;display:block}.terms b{display:block;font-size:19px;line-height:1.25}
 /* the title link covers the whole card; the button sits above it and goes straight to the form */
 .jc h3 a{color:inherit;text-decoration:none}.jc h3 a:after{content:"";position:absolute;inset:0;z-index:1}.jc h3 a:focus-visible:after{outline:3px solid var(--blue);outline-offset:2px}
