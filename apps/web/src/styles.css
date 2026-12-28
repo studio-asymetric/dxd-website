@@ -45,7 +45,8 @@ section[id]{scroll-margin-top:68px}
 .jc .wedge{position:absolute;right:0;bottom:-1px;width:min(60%,280px);aspect-ratio:1/.46631;background:var(--blue);clip-path:polygon(0 100%,100% 0,100% 100%)}
 .jc .city{position:absolute;right:16px;bottom:10px;max-width:46%;font-size:21px;font-weight:700;line-height:1.1;text-align:right}
 .jc .city.long{font-size:15px}
-@media(min-width:860px){.jc .wedge{width:196px}.jc .city{right:14px;bottom:8px;font-size:18px}.jc .city.long{font-size:14px;max-width:100px}}
+/* desktop: no wedge; the city is a dark tab that grows out of the card body, in line with the title */
+@media(min-width:860px){.jc .wedge{display:none}.jc .city,.jc .city.long{left:0;right:auto;bottom:-1px;max-width:100%;padding:12px 20px 4px;background:var(--night);font-size:18px;text-align:left}.few1 .jc .city{left:auto;right:-1px;bottom:0;padding:12px 20px}}
 .jc .bd{background:var(--night);padding:18px 20px 18px;display:flex;flex-direction:column;gap:10px;flex:1}
 .jc h3{font-size:21px;text-transform:uppercase}
 .jc .pay{font:800 34px var(--display);font-stretch:100%}.jc .pay small{font:400 15px var(--body);font-stretch:100%;opacity:.8;margin-left:8px}
