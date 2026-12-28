@@ -2,7 +2,7 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import Database from "better-sqlite3";
 import type { EditableSettings } from "@dxd/contract/admin.ts";
-import { DEFAULT_SETTINGS, FIRST_REFERENCES } from "./catalog.ts";
+import { DEFAULT_SETTINGS, FIRST_OFFER, FIRST_REFERENCES } from "./catalog.ts";
 
 export type Db = Database.Database;
 
@@ -55,7 +55,11 @@ export function openDb(dataDir: string): Db {
   for (let v = version; v < MIGRATIONS.length; v++) {
     db.transaction(() => {
       db.exec(MIGRATIONS[v]);
-      if (v === 0) FIRST_REFERENCES.forEach((r, i) => db.prepare("INSERT INTO refs VALUES (?, ?, ?)").run(r.id, i, JSON.stringify(r)));
+      if (v === 0) {
+        FIRST_REFERENCES.forEach((r, i) => db.prepare("INSERT INTO refs VALUES (?, ?, ?)").run(r.id, i, JSON.stringify(r)));
+        const { id, slug, status, validUntil } = FIRST_OFFER;
+        db.prepare("INSERT INTO jobs (id, slug, status, valid_until, data) VALUES (?, ?, ?, ?, ?)").run(id, slug, status, validUntil ?? null, JSON.stringify(FIRST_OFFER));
+      }
       db.pragma(`user_version = ${v + 1}`);
     })();
   }

@@ -3,8 +3,10 @@ import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { FEATURES } from "@dxd/contract";
 import { api } from "../lib/api";
 import { asset, telHref, waHref } from "../lib/format";
+import { openConsent } from "../lib/consent";
 import { useCached } from "../lib/useCached";
 import { useScrollMemory } from "../lib/useScrollMemory";
+import { CookieBar } from "./CookieBar";
 
 export function useSite() {
   return useCached("site", api.site).data ?? null;
@@ -52,11 +54,13 @@ export function Layout() {
           <div>
             <b>Web</b>
             <Link to="/prace">Ponuky práce</Link>{FEATURES.watchdog && <Link to="/strazca">Strážca ponúk</Link>}<Link to="/gdpr">Ochrana údajov</Link><Link to="/obchodne-podmienky">Podmienky</Link>
+            <button type="button" onClick={openConsent}>Nastavenie cookies</button>
             {import.meta.env.VITE_API_MODE !== "dxd" && <Link to="/admin">Admin (demo)</Link>}
           </div>
           <div className="cp">© 2026 DXD s.r.o. Všetky práva vyhradené.</div>
         </div>
       </footer>
+      <CookieBar />
     </>
   );
 }

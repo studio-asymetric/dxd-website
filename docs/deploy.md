@@ -6,7 +6,7 @@ The demo at asymetric.studio/dxd uses `docker-compose.yml` and is separate.
 
 ## 1. Before the first deploy
 - Server with Coolify, ports 80 and 443 open.
-- DNS record of the site's address pointing to the server.
+- An address of the site that points to the server. A temporary one is fine, see [Temporary address](#temporary-address).
 - The address of DXD's script "DXD web – prihlášky" (in that project: Deploy > Manage deployments > Web app, ending in `/exec`). Not the registration script, see [The Google script](#the-google-script). It can also be connected later, see [Connecting it later](#connecting-it-later).
 
 ## 2. Coolify
@@ -30,8 +30,21 @@ The API refuses to start with half-filled settings and says which one is missing
 ## 3. After the first deploy
 1. Open `/admin`, sign in and scan the QR code with an authenticator app.
 2. Add the other users, DXD as owner.
-3. Add the real job offer. "Ponuka platí do" takes it off the site by itself.
-4. Send a test application with all documents from a phone. Check it in the admin, in the sheet and in Drive, then delete it in all three.
+3. Check the first job offer (Barleben), which is there from the start. "Ponuka platí do" takes it off the site by itself.
+4. Send a test application with all documents from a phone. Check it in the admin and delete it. With the script connected, also check and delete it in the sheet and in Drive.
+
+## Temporary address
+The site can run on any HTTPS address before the real domain is switched. HTTPS is required: the admin login does not work without it, and people send identity documents through the form.
+
+1. Give `web` the temporary address in Coolify and set `PUBLIC_SITE_URL` to the same one.
+2. Leave `APPS_SCRIPT_URL`, the three e-mail settings and `SITE_INDEXABLE` empty. The admin then warns that the sheet is not connected and that nobody is e-mailed.
+3. Do not advertise the address yet. Test applications only, and delete them in the admin before launch.
+
+Switching to the real domain, as the last step:
+
+1. Before it: the e-mail notices or the script are set up, the privacy text is confirmed by DXD, the test applications are deleted.
+2. In DNS, change only the records of the website (`@` and `www`) to the server. **Leave the e-mail records alone.**
+3. In Coolify, put the new address on `web` and in `PUBLIC_SITE_URL`, set `SITE_INDEXABLE` to `true`, then redeploy. Data stays. Everyone signs in to the admin again, with the same password and code.
 
 ## The Google script
 The server keeps its own copy of every application and also passes it to DXD's script in the script's own steps: `start` (row and Drive folder), `upload` for each document, `finish` (status "Nový" and the e-mails). The code is `apps/api/src/delivery.ts`.

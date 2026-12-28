@@ -34,7 +34,7 @@ const ReviewCard = ({ r }: { r: ReviewReference }) => (
     {r.videoUrl ? <ReviewVideo src={r.videoUrl} poster={r.photoUrl} label={`Video: ${r.profession}`} /> : r.photoUrl && <Photo url={r.photoUrl} />}
     {r.sample && <Sample />}
     <blockquote>„{r.quote}“</blockquote>
-    <figcaption><b>{r.profession}</b><span>{r.workerName}</span></figcaption>
+    <figcaption><b>{r.profession}</b><span>{r.workerName}</span>{r.source && <div><a href={r.source.url} target="_blank" rel="noreferrer">Recenzia na {r.source.name}</a></div>}</figcaption>
   </figure>
 );
 
@@ -42,7 +42,9 @@ const ProjectCard = ({ p }: { p: ProjectReference }) => (
   <article className="project">
     {p.photoUrl && <Photo url={p.photoUrl} />}
     {p.sample && <Sample />}
-    <div><h4>{p.title}</h4><p>{p.description}</p><span>{p.profession}, {p.city}</span></div>
+    <div><h4>{p.title}</h4><p>{p.description}</p><span>{p.profession}, {p.city}</span>
+      {!!p.details?.length && <details><summary>Viac o zákazke</summary><ul>{p.details.map((d) => <li key={d}>{d}</li>)}</ul></details>}
+    </div>
   </article>
 );
 

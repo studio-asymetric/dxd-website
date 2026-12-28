@@ -1,4 +1,4 @@
-import type { Reference } from "@dxd/contract";
+import type { Job, Reference } from "@dxd/contract";
 import type { Catalog, EditableSettings } from "@dxd/contract/admin.ts";
 
 /** Starting values offered in the admin. DXD can type any other profession or city there. */
@@ -54,3 +54,41 @@ export const FIRST_REFERENCES: Reference[] = [
   { id: "ref_mudau", kind: "project", title: "Ručné omietky", description: "Omietky v interiéri.", profession: "3 omietkari", city: "Mudau", photoUrl: "photos/zakazky/mudau.jpg" },
   { id: "ref_warthausen", kind: "project", title: "Strešné práce", description: "Strešné a pomocné práce.", profession: "2 pracovníci", city: "Warthausen", photoUrl: "photos/zakazky/warthausen.jpg" },
 ];
+
+/** DXD's first real offer, so that a new server does not start empty. From then on DXD edits it in the admin. */
+export const FIRST_OFFER: Job = {
+  id: "job_barleben", ref: "DXD-2001", slug: "montaz-zemnicov-barleben", title: "Montáž zemničov",
+  profession: "monter", professionLabel: "Montér",
+  summary: "Montér · Barleben · približne 50 h/týždeň",
+  description: "Zákazka v Nemecku pre živnostníkov v Barlebene pri Magdeburgu. Hľadáme 2 montérov alebo montérky. " +
+    "Pracuje sa približne 50 hodín týždenne, s možnosťou práce aj v sobotu. " +
+    "V partii stačí 1 človek s pracovnou nemčinou. Elektrotechnickú kvalifikáciu podľa § 21 potrebuje taktiež aspoň 1 člen partie. " +
+    "Na stavbu cestujete vlastným autom.",
+  location: { city: "Barleben", cityDe: "Barleben", region: "Sasko-Anhaltsko", country: "DE", lat: 52.2, lng: 11.62 },
+  rates: [
+    { role: "Montér", amount: 25, unit: "hour", currency: "EUR" },
+    { role: "S nemčinou B1", amount: 27, unit: "hour", currency: "EUR" },
+  ],
+  contractType: "zivnost",
+  duration: { type: "fixed", start: "2027-01-18", end: "2027-07-02" },
+  hoursPerWeek: 50, hoursPlus: false, positions: 2,
+  requirements: [
+    "Živnosť, A1 a Freistellung",
+    "Prax s uzemnením alebo zemnými prácami",
+    "Vodičský preukaz skupiny B",
+    "Vlastné náradie, ochranné pomôcky a obuv S3",
+  ],
+  offers: [
+    "Ubytovanie vám nájdeme a zabezpečíme. Cenu odpočítame z faktúry.",
+    "Pomôžeme s A1 aj Freistellung.",
+    "Faktúry platíme do 14 dní.",
+    "Po dobre odvedenej zákazke vám nájdeme ďalšiu.",
+  ],
+  languages: [], // only one person in the crew needs German; the description says so
+  accommodation: true,
+  tags: ["montér", "Barleben", "Sasko-Anhaltsko", "živnosť", "na dobu určitú", "ubytovanie", "zemné práce", "uzemnenie"],
+  photo: { url: "photos/building.jpg", source: "local" },
+  source: { connectorId: "dxd", connectorName: "DXD", url: "" },
+  validUntil: "2027-01-18", status: "approved", featured: true, publishedAt: "2026-12-28T15:12:00.000Z",
+  recruiter: { name: "DXD nábor", phone: "+421 948 884 804", whatsapp: true },
+};

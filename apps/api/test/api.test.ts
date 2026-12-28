@@ -96,11 +96,20 @@ test("another website cannot act through an open session", async () =>
   assert.equal((await call("/admin/jobs", "POST", JOB, { "x-dxd-admin": "" })).status, 403));
 
 let job: any;
+test("a new server starts with DXD's first offer, which the admin can edit", async () => {
+  const [offer] = await (await call("/admin/jobs")).json() as any[];
+  assert.deepEqual([offer.slug, offer.status === "approved" || offer.status === "expired"], ["montaz-zemnicov-barleben", true]);
+  const { photo, id, ref, slug, profession, summary, tags, source, publishedAt, ...input } = offer;
+  const saved = await call(`/admin/jobs/${id}`, "PUT", { ...input, photoUrl: photo.url, status: "pending" });
+  assert.equal(saved.status, 200);
+  assert.deepEqual([(await saved.json() as any).slug, (await (await call("/jobs")).json() as any).total], [slug, 0]);
+});
+
 test("a job is public only while approved and valid, and keeps its address", async () => {
   job = await (await call("/admin/jobs", "POST", { ...JOB, status: "pending" })).json();
   assert.equal((await (await call("/jobs")).json() as any).total, 0);
   job = await (await call(`/admin/jobs/${job.id}`, "PUT", { ...JOB, title: "Zemné a výkopové práce" })).json();
-  assert.equal(job.slug, "zemne-prace-munchen-1001");
+  assert.equal(job.slug, "zemne-prace-munchen-1002");
   assert.equal((await (await call("/jobs?q=vykop")).json() as any).total, 1);
   assert.equal((await call(`/jobs/${job.slug}`)).status, 200);
   await call(`/admin/jobs/${job.id}`, "PUT", { ...JOB, validUntil: "2020-01-01" });
@@ -126,7 +135,7 @@ test("a job application needs all three documents; the general one does not", as
   await settle();
   assert.equal(script.rows.length, 2); assert.equal(script.mails, 2);
   const [a, g] = script.rows;
-  assert.deepEqual([a.form, a.status, a.data.ico, a.data.trade, a.data.project], ["job", "Nový", "12345678", "Murár", "DXD-1001 Zemné práce"]);
+  assert.deepEqual([a.form, a.status, a.data.ico, a.data.trade, a.data.project], ["job", "Nový", "12345678", "Murár", "DXD-1002 Zemné práce"]);
   assert.deepEqual(a.files.map((f) => f.type), ["zivotopis", "a1", "a1", "zivnost"]);
   assert.equal(a.files[0].b64, PDF);
   assert.deepEqual([g.form, g.status, g.files.length], ["general", "Nový", 0]);

@@ -76,7 +76,7 @@ function autoTags(j: Omit<Job, "tags">): string[] {
     j.professionLabel.toLowerCase(), j.location.city, j.location.region,
     CONTRACT_LABELS[j.contractType].split(" (")[0].toLowerCase(), DURATION_LABELS[j.duration.type].toLowerCase(),
     ...(j.accommodation ? ["ubytovanie"] : []),
-    ...(j.languages.length ? j.languages.map((l) => `${l.lang === "DE" ? "nemčina" : "angličtina"} ${l.level}`.trim()) : ["bez jazyka"]),
+    ...j.languages.map((l) => `${l.lang === "DE" ? "nemčina" : "angličtina"} ${l.level}`.trim()),
     ...(j.hoursPerWeek >= 50 ? ["nadčasy"] : []),
   ])];
 }

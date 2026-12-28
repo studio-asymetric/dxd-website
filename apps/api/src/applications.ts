@@ -1,4 +1,5 @@
 import type { Application, DocumentKind } from "@dxd/contract";
+import { DOCUMENT_LABELS, JOB_DOCUMENTS } from "@dxd/contract";
 import type { AdminApplication } from "@dxd/contract/admin.ts";
 import { list, object, oneOf, text } from "./check.ts";
 import type { Db } from "./db.ts";
@@ -6,8 +7,7 @@ import { cleanName, decode, detectType, MAX_TOTAL, type FileStore } from "./file
 import { findJob } from "./jobs.ts";
 import { daysAgo, now, uid, UserError } from "./util.ts";
 
-const KINDS: Record<DocumentKind, string> = { cv: "Životopis", a1: "Formulár A1", tradeLicence: "Živnostenský list" };
-
+const KINDS = Object.keys(DOCUMENT_LABELS) as DocumentKind[];
 /** The same limit as in DXD's Google script. */
 const MAX_PER_KIND = 5;
 
@@ -20,16 +20,14 @@ interface DeliveryRow { application_id: string; attempts: number; last_error: st
 
 function readDocuments(b: Record<string, unknown>) {
   const raw = list(b.documents, "Dokumenty", 15, (d) => object(d, "Dokument"));
-  // The short form of the first website version sent only a CV.
-  if (!raw.length && b.cvBase64) raw.push({ kind: "cv", fileName: b.cvFileName, base64: b.cvBase64 });
   let total = 0;
   return raw.map((d) => {
-    const kind = oneOf(d.kind, "Dokument", Object.keys(KINDS) as DocumentKind[]);
-    const data = decode(d.base64, KINDS[kind]);
+    const kind = oneOf(d.kind, "Dokument", KINDS);
+    const data = decode(d.base64, DOCUMENT_LABELS[kind]);
     total += data.length;
     if (total > MAX_TOTAL) throw new UserError("Všetky súbory spolu môžu mať najviac 20 MB.", 413);
     const type = detectType(data);
-    if (!type) throw new UserError(`${KINDS[kind]}: prilož PDF, Word alebo fotku (JPG, PNG, HEIC).`);
+    if (!type) throw new UserError(`${DOCUMENT_LABELS[kind]}: prilož PDF, Word alebo fotku (JPG, PNG, HEIC).`);
     return { id: uid("doc_"), kind, data, mime: type.mime, fileName: cleanName(d.fileName, type.ext) };
   });
 }
@@ -46,9 +44,9 @@ export function saveApplication(db: Db, files: FileStore, body: unknown): { id: 
   const ico = text(b.ico, "IČO", 20, !!job).replace(/\s/g, "");
   if (ico && !/^\d{6,8}$/.test(ico)) throw new UserError("IČO má 6 až 8 číslic.");
   const docs = readDocuments(b);
-  for (const k of Object.keys(KINDS) as DocumentKind[]) if (docs.filter((d) => d.kind === k).length > MAX_PER_KIND) throw new UserError(`${KINDS[k]}: najviac ${MAX_PER_KIND} súborov.`);
+  for (const k of KINDS) if (docs.filter((d) => d.kind === k).length > MAX_PER_KIND) throw new UserError(`${DOCUMENT_LABELS[k]}: najviac ${MAX_PER_KIND} súborov.`);
   if (job) {
-    const missing = (Object.keys(KINDS) as DocumentKind[]).filter((k) => !docs.some((d) => d.kind === k)).map((k) => KINDS[k]);
+    const missing = JOB_DOCUMENTS.filter((k) => !docs.some((d) => d.kind === k)).map((k) => DOCUMENT_LABELS[k]);
     if (missing.length) throw new UserError(`Prilož ešte: ${missing.join(", ")}.`);
   }
   files.assertSpace();
