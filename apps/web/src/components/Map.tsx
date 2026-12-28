@@ -32,8 +32,11 @@ export function JobsMap({ jobs, onOpen }: { jobs: Job[]; onOpen: (slug: string) 
 }
 
 /** Simple overview map: muted dark basemap, one blue dot per city. Hover shows the city and job count, click opens that city's jobs. */
-export function JobsOverviewMap({ jobs }: { jobs: Job[] }) {
+export function JobsOverviewMap({ jobs, onCity }: { jobs: Job[]; onCity: (city: string) => void }) {
   const el = useRef<HTMLDivElement>(null);
+  // Kept in a ref so a new callback does not rebuild the map.
+  const pick = useRef(onCity);
+  useEffect(() => { pick.current = onCity; });
   useEffect(() => {
     if (!el.current) return;
     const map = L.map(el.current, { scrollWheelZoom: false, zoomControl: false, attributionControl: false, dragging: false, doubleClickZoom: false, boxZoom: false, keyboard: false, touchZoom: false });
@@ -57,7 +60,7 @@ export function JobsOverviewMap({ jobs }: { jobs: Job[] }) {
       L.marker([lat, lng], { icon: L.divIcon({ className: "", iconSize: [16, 16], iconAnchor: [8, 8], html: '<div class="cdot"></div>' }), title: city })
         .addTo(map)
         .bindTooltip(`${city} · ${list.length}`, { direction: "top", offset: [0, -8] })
-        .on("click", () => { window.location.href = `${import.meta.env.BASE_URL}prace?city=${encodeURIComponent(city)}`; });
+        .on("click", () => pick.current(city));
     });
     if (pts.length > 1) map.fitBounds(L.latLngBounds(pts), { padding: [60, 60], maxZoom: 7 }); else map.setView([51.1, 10.4], 6);
     return () => { gone = true; map.remove(); };

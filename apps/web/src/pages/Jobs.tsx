@@ -1,9 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback } from "react";
 import { useNavigate, useSearchParams, Link } from "react-router-dom";
-import type { Job, JobFilters, Meta, Paged } from "@dxd/contract";
+import type { JobFilters } from "@dxd/contract";
 import { DURATION_LABELS } from "@dxd/contract";
 import { api } from "../lib/api";
 import { useTitle } from "../lib/format";
+import { useCached } from "../lib/useCached";
 import { JobCard } from "../components/JobCard";
 import { JobsMap } from "../components/Map";
 
@@ -11,10 +12,9 @@ export function Jobs() {
   useTitle("Ponuky práce");
   const [sp, setSp] = useSearchParams();
   const nav = useNavigate();
-  const [meta, setMeta] = useState<Meta | null>(null);
-  const [res, setRes] = useState<Paged<Job> | null>(null);
-  const [view, setView] = useState<"list" | "map">("list");
-  useEffect(() => { api.meta().then(setMeta); }, []);
+  const meta = useCached("meta", api.meta).data;
+  // In the address, so going back from a job returns to the same view.
+  const view = sp.get("view") === "map" ? "map" : "list";
   const f: JobFilters = {
     q: sp.get("q") ?? "", profession: sp.get("profession") ?? "", city: sp.get("city") ?? "",
     tags: sp.get("tags")?.split(",").filter(Boolean) ?? [], contractType: (sp.get("contractType") ?? "") as JobFilters["contractType"],
@@ -22,9 +22,9 @@ export function Jobs() {
     accommodation: sp.get("accommodation") === "1", sort: (sp.get("sort") ?? "newest") as JobFilters["sort"], page: Number(sp.get("page") ?? 1),
     pageSize: view === "map" ? 100 : 12,
   };
-  const key = sp.toString() + view;
-  useEffect(() => { api.listJobs(f).then(setRes); }, [key]); // eslint-disable-line
+  const res = useCached(`jobs:${JSON.stringify(f)}`, () => api.listJobs(f), true).data;
   const set = (k: string, v: string | undefined) => { const n = new URLSearchParams(sp); v ? n.set(k, v) : n.delete(k); n.delete("page"); setSp(n, { replace: true }); };
+  const setView = (v: "list" | "map") => { const n = new URLSearchParams(sp); v === "map" ? n.set("view", v) : n.delete("view"); setSp(n, { replace: true }); };
   const toggleTag = (t: string) => { const cur = new Set(f.tags); cur.has(t) ? cur.delete(t) : cur.add(t); set("tags", [...cur].join(",")); };
   const open = useCallback((slug: string) => nav(`/prace/${slug}`), [nav]);
   const pages = res ? Math.ceil(res.total / res.pageSize) : 1;
@@ -53,7 +53,7 @@ export function Jobs() {
       </div>
       {res && res.total === 0 && <div className="empty"><h3>Nič sme nenašli</h3><p>Nastav strážcu a pošleme ti e-mail, keď pribudne zodpovedajúca ponuka.</p><Link className="btn" to={wdUrl}>Nastaviť strážcu</Link></div>}
       {view === "list" ? <div className="grid">{res?.items.map((j) => <JobCard key={j.id} job={j} />)}</div> : res && <JobsMap jobs={res.items} onOpen={open} />}
-      {view === "list" && pages > 1 && <div className="tabs" style={{ marginTop: 28, justifyContent: "center" }}>{Array.from({ length: pages }, (_, i) => <button key={i} className={res!.page === i + 1 ? "on" : ""} onClick={() => { const n = new URLSearchParams(sp); n.set("page", String(i + 1)); setSp(n); window.scrollTo(0, 0); }}>{i + 1}</button>)}</div>}
+      {view === "list" && pages > 1 && <div className="tabs" style={{ marginTop: 28, justifyContent: "center" }}>{Array.from({ length: pages }, (_, i) => <button key={i} className={res!.page === i + 1 ? "on" : ""} onClick={() => { const n = new URLSearchParams(sp); n.set("page", String(i + 1)); setSp(n); }}>{i + 1}</button>)}</div>}
     </div></div>
   );
 }

@@ -1,9 +1,10 @@
-import { useEffect, useRef, useState } from "react";
+import { useRef, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import type { Job } from "@dxd/contract";
 import { CONTRACT_LABELS, DURATION_LABELS } from "@dxd/contract";
 import { api } from "../lib/api";
 import { fmtDate, hoursText, photoUrl, rateText, telHref, useTitle, waHref } from "../lib/format";
+import { useCached } from "../lib/useCached";
 import { DurationVisual } from "../components/Duration";
 import { JobMap } from "../components/Map";
 import { JobCard } from "../components/JobCard";
@@ -58,11 +59,9 @@ function ApplyForm({ job }: { job: Job }) {
 
 export function JobDetail() {
   const { slug } = useParams();
-  const [data, setData] = useState<{ job: Job; similar: Job[] } | null>(null);
-  const [missing, setMissing] = useState(false);
-  useEffect(() => { setData(null); setMissing(false); api.getJob(slug!).then(setData).catch(() => setMissing(true)); }, [slug]);
+  const { data, failed } = useCached(`job:${slug}`, () => api.getJob(slug!));
   useTitle(data?.job.title ?? "Ponuka");
-  if (missing) return <div className="page"><div className="wrap"><h1>Ponuka sa nenašla</h1><p>Možno už nie je aktuálna.</p><Link className="btn" to="/prace">Späť na ponuky</Link></div></div>;
+  if (failed && !data) return <div className="page"><div className="wrap"><h1>Ponuka sa nenašla</h1><p>Možno už nie je aktuálna.</p><Link className="btn" to="/prace">Späť na ponuky</Link></div></div>;
   if (!data) return <div className="page"><div className="wrap">Načítavam…</div></div>;
   const { job, similar } = data;
   const wd = `/strazca?${new URLSearchParams({ tags: job.professionLabel.toLowerCase(), city: job.location.city })}`;
