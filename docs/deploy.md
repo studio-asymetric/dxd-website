@@ -7,7 +7,7 @@ The demo at asymetric.studio/dxd uses `docker-compose.yml` and is separate.
 ## 1. Before the first deploy
 - Server with Coolify, ports 80 and 443 open.
 - DNS record of the site's address pointing to the server.
-- The address of DXD's Google script (Apps Script > Deploy > Manage deployments > Web app, ending in `/exec`). It can also be connected later: applications wait on the server and are all sent once it is.
+- The address of DXD's script "DXD web – prihlášky" (in that project: Deploy > Manage deployments > Web app, ending in `/exec`). Not the registration script, see [The Google script](#the-google-script). It can also be connected later: applications wait on the server and are all sent once it is.
 
 ## 2. Coolify
 1. New resource from this repository, build pack **Docker Compose**, compose file `/docker-compose.prod.yml`.
@@ -36,6 +36,8 @@ The API refuses to start with half-filled settings and says which one is missing
 ## The Google script
 The server keeps its own copy of every application and also passes it to DXD's script in the script's own steps: `start` (row and Drive folder), `upload` for each document, `finish` (status "Nový" and the e-mails). The code is `apps/api/src/delivery.ts`.
 
+- **Two scripts, do not mix them up.** The site uses only the separate project "DXD web – prihlášky". The project "DXD zivnostnici - registracia" runs DXD's contracts: never put its address in `APPS_SCRIPT_URL`, never run its `setup` and never make a new deployment there, because that changes its address and breaks the links for signing contracts.
+- **Setting up the web script** (its `setup` and first deployment) happens only in its own project. Later changes go out through Manage deployments > Edit > New version, which keeps the address.
 - **It works on real data.** Every finished application e-mails DXD. Test with your own phone number and delete the row and folder afterwards.
 - **After a failure** the server continues where it stopped, for up to 6 hours, which is how long the script remembers an unfinished application.
 - **"Skontroluj"** in the admin means that the script stopped answering at a point where the row may already exist. Look in the sheet for the name, then choose "Je tam celá" or "Poslať ako novú". The server never makes that choice itself, so it cannot create a second row.

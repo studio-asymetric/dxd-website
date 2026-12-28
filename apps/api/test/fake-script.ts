@@ -12,7 +12,7 @@ const FORMS = {
 const MIMES = ["application/pdf", "image/jpeg", "image/png", "image/webp", "image/heic", "application/msword", "application/vnd.openxmlformats-officedocument.wordprocessingml.document"];
 const MAX_LEN: Record<string, number> = { name: 120, phone: 40, email: 160, project: 160, ico: 20, trade: 80, notes: 2000 };
 
-export type Fault = "refuse" | "html" | "lost-answer";
+export type Fault = "refuse" | "html" | "lost-answer" | "other-script";
 export class FakeScript {
   rows: { id: string; status: string; form: string; data: any; files: { type: string; b64: string }[] }[] = [];
   mails = 0;
@@ -31,6 +31,7 @@ export class FakeScript {
         const fault = this.faults[req.action as "get"];
         delete this.faults[req.action as "get"];
         if (fault === "html") return s.end("<html>Google</html>");
+        if (fault === "other-script") return s.end(JSON.stringify({ ok: true }));
         if (fault === "refuse") return s.end(JSON.stringify({ ok: false, error: "Server je zaneprázdnený, skúste to o chvíľu." }));
         let answer: object;
         try { answer = { ok: true, ...this.handle(req) }; } catch (e) { answer = { ok: false, error: (e as Error).message }; }

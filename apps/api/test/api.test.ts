@@ -161,7 +161,7 @@ const apply = async (name: string) => { await call("/applications", "POST", { ..
 const decide = async (id: string, how: string) => { const r = await call(`/admin/applications/${id}/deliver`, "POST", { how }); await settle(); return r.status; };
 
 test("a delivery that fails at any step continues without a second row, file or e-mail", async () => {
-  for (const [action, fault] of [["get", "html"], ["start", "refuse"], ["upload", "refuse"], ["upload", "html"], ["finish", "refuse"], ["finish", "lost-answer"]] as const) {
+  for (const [action, fault] of [["get", "html"], ["get", "other-script"], ["start", "refuse"], ["upload", "refuse"], ["upload", "html"], ["finish", "refuse"], ["finish", "lost-answer"]] as const) {
     const name = `Peter ${action} ${fault}`, mails = script.mails;
     script.faults = { [action]: fault };
     const a = await apply(name);

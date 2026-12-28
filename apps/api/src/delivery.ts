@@ -20,7 +20,7 @@ const ALERT_AFTER = 5;
 const TYPES: Record<DocumentKind, string> = { cv: "zivotopis", a1: "a1", tradeLicence: "zivnost" };
 
 interface Due extends AppRow { attempts: number; start_sent: number; remote_id: string | null; remote_key: string | null; uploaded: string }
-interface Answer { ok: boolean; error?: string; id?: string; key?: string }
+interface Answer { ok: boolean; error?: string; id?: string; key?: string; forms?: unknown }
 
 /** The script answered and said no. Anything else that goes wrong leaves open whether it did the work. */
 class Refused extends Error {}
@@ -108,6 +108,8 @@ export class Delivery {
     // A wrong address or a Google outage shows here, before anything could have been created.
     const hello = await this.call();
     if (!hello.ok) throw new Error("Skript nie je pripravený.");
+    // DXD also has a registration script that its contracts depend on. Only the web script lists its forms.
+    if (!hello.forms) throw new Error("Na adrese je iný skript, nie „DXD web – prihlášky“.");
     const extra = JSON.parse(a.extra) as Record<string, string>;
     this.set(a.id, "start_sent", 1);
     try {
