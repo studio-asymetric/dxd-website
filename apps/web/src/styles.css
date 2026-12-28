@@ -33,6 +33,8 @@ section[id]{scroll-margin-top:68px}
 .search>*{flex:1 1 200px;border:0;padding:22px 22px;font:17px var(--body);background:#fff;outline:none}
 .search select{border-left:1px solid var(--line)}.search .btn{flex:0 0 auto;background:var(--blue);color:#fff;cursor:pointer;font-weight:700}.search .btn:hover{background:var(--night)}
 .stats{display:flex;gap:40px;margin-top:34px;flex-wrap:wrap}.stats b{display:block;font:700 34px var(--display)}.stats span{opacity:.75;font-size:14px}
+/* phones: always three stats in one row */
+@media(max-width:600px){.stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.stats b{font-size:min(30px,6.4vw);white-space:nowrap}.stats span{display:block;font-size:13px;line-height:1.3}}
 /* sections */
 .sec{padding:76px 0}.sec.alt{background:var(--bg)}.sec.dark{background:var(--night);color:#fff}
 .sec h2{font-size:clamp(min(28px,8vw),4vw,44px);margin:8px 0 14px}.sec .lead{max-width:640px;color:var(--mute);font-size:18px}.dark .lead{color:#b8c3dc}
