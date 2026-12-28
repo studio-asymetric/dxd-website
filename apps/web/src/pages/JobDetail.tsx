@@ -49,7 +49,7 @@ function ApplyForm({ job }: { job: Job }) {
       </div>
       <div className="fld"><label>Životopis (PDF, voliteľné)</label><input type="file" accept=".pdf,.doc,.docx" onChange={(e) => setFile(e.target.files?.[0] ?? null)} /></div>
       <div className="fld"><label>Poznámka</label><textarea name="note" rows={3} /></div>
-      <label className="check"><input type="checkbox" name="gdpr" required />Súhlasím so spracovaním osobných údajov (<Link to="/gdpr" target="_blank">GDPR</Link>)</label>
+      <label className="check"><input type="checkbox" name="gdpr" required /><span>Súhlasím so spracovaním osobných údajov (<Link to="/gdpr" target="_blank">GDPR</Link>)</span></label>
       {err && <div className="msg err">{err}</div>}
       <button className="btn" disabled={busy}>{busy ? "Odosielam…" : "Odoslať prihlášku"}</button>
     </form>
@@ -58,6 +58,7 @@ function ApplyForm({ job }: { job: Job }) {
 
 export function JobDetail() {
   const { slug } = useParams();
+  const formRef = useRef<HTMLElement>(null);
   const [data, setData] = useState<{ job: Job; similar: Job[] } | null>(null);
   const [missing, setMissing] = useState(false);
   useEffect(() => { setData(null); setMissing(false); api.getJob(slug!).then(setData).catch(() => setMissing(true)); }, [slug]);
@@ -75,10 +76,11 @@ export function JobDetail() {
           <div><span className="eyebrow">Zákazka v Nemecku, {job.location.city} · {job.ref}</span></div>
           <h1>{job.title}</h1>
           <div className="chips">{job.tags.slice(0, 8).map((t) => <Link key={t} to={`/prace?tags=${encodeURIComponent(t)}`} className="chip">{t}</Link>)}</div>
+          <button type="button" className="btn big toform" onClick={() => formRef.current?.scrollIntoView()}>Vyplniť prihlášku</button>
         </div>
       </section>
       <div className="wrap dlayout">
-        <div>
+        <div className="dmain">
           <div className="panel">
             <h3>Podmienky</h3>
             <div className="facts">
@@ -97,24 +99,26 @@ export function JobDetail() {
             <div><h3>Ponúkame</h3><ul className="ck">{job.offers.map((r) => <li key={r}>{r}</li>)}</ul></div>
           </div>
           <div className="panel"><h3>Miesto: {job.location.city}, {job.location.region}</h3><JobMap job={job} /><p style={{ fontSize: 13, color: "var(--mute)", marginBottom: 0 }}>Presnú adresu pracoviska dostaneš pri dohode s náborárom.</p></div>
+        </div>
+        <aside ref={formRef} className="stick apply">
+          <div className="panel">
+            <h3>Mám záujem</h3>
+            <ApplyForm job={job} />
+            <div className="or">ALEBO ZAVOLAJ</div>
+            <div className="callalt">
+              <a href={telHref(job.recruiter.phone)}>{job.recruiter.phone}</a>
+              {job.recruiter.whatsapp && <a href={waHref(job.recruiter.phone, `Dobrý deň, mám záujem o ponuku ${job.ref} ${job.title}.`)}>WhatsApp</a>}
+              <span>Uveď kód ponuky {job.ref}</span>
+            </div>
+          </div>
+        </aside>
+        <div className="drest">
           <div className="panel" style={{ background: "var(--bg)" }}>
             <h3>Nechceš zmeškať podobné ponuky?</h3>
             <Link className="btn" to={wd}>🔔 Nastaviť strážcu: {job.professionLabel}, {job.location.city}</Link>
           </div>
-          {similar.length > 0 && <><h3 style={{ margin: "34px 0 16px", fontSize: 24, textTransform: "uppercase" }}>Podobné ponuky</h3><div className="grid" style={{ gridTemplateColumns: "repeat(auto-fill,minmax(300px,1fr))" }}>{similar.map((j) => <JobCard key={j.id} job={j} />)}</div></>}
+          {similar.length > 0 && <><h3 className="simhd">Podobné ponuky</h3><div className="grid simgrid">{similar.map((j) => <JobCard key={j.id} job={j} />)}</div></>}
         </div>
-        <aside className="stick apply">
-          <div className="panel">
-            <h3>Mám záujem</h3>
-            <div className="callbox">
-              <span style={{ opacity: .7, fontSize: 13 }}>Zavolaj a uveď kód ponuky <b style={{ display: "inline", fontSize: "inherit" }}>{job.ref}</b></span>
-              <b>{job.recruiter.phone}</b>
-              <div className="row"><a className="btn sm" href={telHref(job.recruiter.phone)}>Zavolať</a>{job.recruiter.whatsapp && <a className="btn sm ghost" href={waHref(job.recruiter.phone, `Dobrý deň, mám záujem o ponuku ${job.ref} ${job.title}.`)}>WhatsApp</a>}</div>
-            </div>
-            <div className="or">ALEBO PRIHLÁSIŤ ONLINE</div>
-            <ApplyForm job={job} />
-          </div>
-        </aside>
       </div>
     </>
   );
