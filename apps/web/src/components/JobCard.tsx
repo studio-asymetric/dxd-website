@@ -11,7 +11,6 @@ export function JobCard({ job }: { job: Job }) {
   return (
     <article className="jc">
       <div className="ph" style={{ backgroundImage: `url(${photoUrl(job.photo.url)})` }}>
-        {job.featured && <span className="badge">TOP</span>}
         <div className="wedge" />
         <span className={`city ${job.location.city.length > 14 ? "long" : ""}`}>{job.location.city}</span>
       </div>
