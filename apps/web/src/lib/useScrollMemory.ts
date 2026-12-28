@@ -47,7 +47,11 @@ export function useScrollMemory() {
       // Coming from another page: open right at the section, and stay on it while content above it loads.
       const start = performance.now();
       const follow = () => {
-        document.getElementById(loc.hash.slice(1))?.scrollIntoView();
+        const el = document.getElementById(loc.hash.slice(1));
+        // A sticky target (the application form on wide screens) moves along with the page, so scrolling to it would
+        // never arrive. It is already in view beside the text: open at the top.
+        if (!el || getComputedStyle(el).position === "sticky") window.scrollTo(0, 0);
+        else el.scrollIntoView();
         if (performance.now() - start < 3000) raf = requestAnimationFrame(follow);
       };
       follow();

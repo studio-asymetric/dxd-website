@@ -45,12 +45,13 @@ section[id]{scroll-margin-top:68px}
 .jc .wedge{position:absolute;right:0;bottom:-1px;width:min(60%,280px);aspect-ratio:1/.46631;background:var(--blue);clip-path:polygon(0 100%,100% 0,100% 100%)}
 .jc .city{position:absolute;right:16px;bottom:10px;max-width:46%;font-size:21px;font-weight:700;line-height:1.1;text-align:right}
 .jc .city.long{font-size:15px}
-@media(min-width:860px){.jc .wedge{width:196px}.jc .city{right:14px;bottom:8px;font-size:18px}.jc .city.long{font-size:14px;max-width:100px}}
+/* desktop: no wedge; the city is a dark tab that grows out of the card body, in line with the title */
+@media(min-width:860px){.jc .wedge{display:none}.jc .city,.jc .city.long{left:0;right:auto;bottom:-1px;max-width:100%;padding:12px 20px 4px;background:var(--night);font-size:18px;text-align:left}.few1 .jc .city{left:auto;right:-1px;top:0;bottom:auto;padding:12px 20px}}
 .jc .bd{background:var(--night);padding:18px 20px 18px;display:flex;flex-direction:column;gap:10px;flex:1}
 .jc h3{font-size:21px;text-transform:uppercase}
 .jc .pay{font:800 34px var(--display);font-stretch:100%}.jc .pay small{font:400 15px var(--body);font-stretch:100%;opacity:.8;margin-left:8px}
 .jc .pay2{font-size:16px;display:flex;justify-content:space-between;opacity:.9}
-.terms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;border-top:1px solid rgba(255,255,255,.16);padding-top:12px}.terms:has(+.btn){margin-bottom:auto}.terms .dur{grid-column:1/-1}
+.terms{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px 16px;border-top:1px solid rgba(255,255,255,.16);padding-top:12px}.terms:not(.terms+.terms){border-top:0;padding-top:0}.terms:has(+.btn){margin-bottom:auto}.terms .dur{grid-column:1/-1}
 .terms div>span{font-size:14px;opacity:.75;display:block}.terms b{display:block;font-size:19px;line-height:1.25}
 /* the title link covers the whole card; the button sits above it and goes straight to the form */
 .jc h3 a{color:inherit;text-decoration:none}.jc h3 a:after{content:"";position:absolute;inset:0;z-index:1}.jc h3 a:focus-visible:after{outline:3px solid var(--blue);outline-offset:2px}
@@ -133,7 +134,7 @@ ul.ck{list-style:none;padding:0;margin:0;display:grid;gap:8px}ul.ck li{padding-l
 .hp{position:absolute;left:-9999px}.msg{padding:14px 16px;background:#e6f6ec;color:#0a5b32;font-weight:700}.msg.err{background:#fde8e8;color:var(--bad)}
 /* services */
 .svc{list-style:none;padding:0;margin:20px 0 28px;display:flex;flex-wrap:wrap;gap:10px 28px;font-size:18px;font-weight:700}.svc li{display:flex;align-items:center;gap:10px}.svc li:before{content:"";width:10px;height:10px;background:var(--blue)}
-.ftr{background:var(--night);color:#cfd7ea;padding:50px 0 30px;font-size:15px}.ftr .wrap{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:30px}@media(max-width:760px){.ftr .wrap{grid-template-columns:1fr}}
+.ftr p{max-width:260px;text-wrap:balance}.ftr{position:relative;margin-top:-1px;background:var(--night);color:#cfd7ea;padding:50px 0 30px;font-size:15px}.ftr .wrap{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:30px}@media(max-width:760px){.ftr .wrap{grid-template-columns:1fr}}
 .ftr img{height:40px;margin-bottom:14px}.ftr b{color:#fff;display:block;margin-bottom:6px}.ftr a{display:block;text-decoration:none;margin:3px 0}.ftr .cp{grid-column:1/-1;border-top:1px solid rgba(255,255,255,.12);padding-top:18px;font-size:13px;opacity:.7}
 .page{padding:50px 0 80px;min-height:60vh}.page h1{font-size:clamp(30px,4.5vw,50px);margin-bottom:18px}.page p{max-width:720px}
 /* admin */
