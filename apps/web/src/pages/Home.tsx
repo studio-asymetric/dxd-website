@@ -83,9 +83,10 @@ export function Home() {
       <section className="sec dark" id="sluzby">
         <div className="wrap">
           <h2>Kvalifikovaní ľudia pre vaše projekty</h2>
-          <div className="svc">
-            {[["Elektrikári", "Priemyselné a domáce inštalácie, rozvádzače, fotovoltika."], ["Sádrokartonisti", "Suchá výstavba a interiéry."], ["Montéri", "Oceľové konštrukcie a strojové zariadenia."], ["Montéri vzduchotechniky", "VZT a klimatizačné systémy."], ["Zvárači", "MIG/MAG, TIG, oceľové konštrukcie."], ["Lešenári", "Montáž lešení pre priemysel a bytovú výstavbu."]].map(([t, p]) => <div key={t}><h3>{t}</h3><p>{p}</p></div>)}
-          </div>
+          <ul className="svc">
+            {["Elektrikári", "Sádrokartonisti", "Montéri", "Montéri vzduchotechniky", "Zvárači", "Lešenári"].map((t) => <li key={t}>{t}</li>)}
+          </ul>
+          <Link to="/kontakt" className="btn">Kontakt</Link>
         </div>
       </section>
     </>
