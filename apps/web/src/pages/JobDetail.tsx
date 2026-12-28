@@ -115,7 +115,14 @@ export function JobDetail() {
         <div className="drest">
           <div className="panel" style={{ background: "var(--bg)" }}>
             <h3>Nechceš zmeškať podobné ponuky?</h3>
+            <p className="wdlead">Strážca ti pošle e-mail, keď pribudne nová ponuka: <b>{job.professionLabel}, {job.location.city}</b>.</p>
+            <ol className="wdsteps">
+              <li>Klikni na tlačidlo a zadaj svoj e-mail. Profesiu a mesto sme už vyplnili, môžeš ich zmeniť.</li>
+              <li>Otvor e-mail od nás a potvrď strážcu. Až potom začne fungovať.</li>
+              <li>Nové ponuky ti prídu hneď, v dennom prehľade alebo oboje. Vyberieš si vo formulári.</li>
+            </ol>
             <Link className="btn" to={wd}>🔔 Nastaviť strážcu: {job.professionLabel}, {job.location.city}</Link>
+            <p className="wdnote">Strážcu zrušíš kedykoľvek odkazom v e-maile s ponukami.</p>
           </div>
           {similar.length > 0 && <><h3 className="simhd">Podobné ponuky</h3><div className="grid simgrid">{similar.map((j) => <JobCard key={j.id} job={j} />)}</div></>}
         </div>
