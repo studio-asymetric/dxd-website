@@ -1,8 +1,8 @@
 import { useEffect, useState, type ReactNode } from "react";
 import { Link, NavLink, Navigate, Outlet, Route, Routes, useNavigate } from "react-router-dom";
-import type { AdminUser, Connector, ContactMessage, Dashboard, Email, Job, JobStatus, SiteSettings } from "@dxd/contract";
-import { CONTRACT_LABELS, FEATURES } from "@dxd/contract";
-import { adminApi, hasAdminToken, setAdminToken, type AppRow, type WatchdogRow } from "../lib/api";
+import type { AdminUser, Application, Connector, ContactMessage, Dashboard, Email, Job, JobStatus, SiteSettings } from "@dxd/contract";
+import { CONTRACT_LABELS, DOCUMENT_LABELS, FEATURES } from "@dxd/contract";
+import { adminApi, hasAdminToken, setAdminToken, type WatchdogRow } from "../lib/api";
 import { asset, fmtDateTime, rateText, topRate } from "../lib/format";
 
 const toastEl = (m: string) => { const d = document.createElement("div"); d.className = "toast"; d.textContent = m; document.body.append(d); setTimeout(() => d.remove(), 2600); };
@@ -124,20 +124,20 @@ function Jobs() {
 }
 
 /** Only what the applicant was asked: the short web form leaves most of these unknown. */
-const appDetails = (a: AppRow) => [
+const appDetails = (a: Application) => [
   [a.hasTradeLicence === undefined ? "" : a.hasTradeLicence ? "živnosť" : "bez živnosti", a.hasA1 === undefined ? "" : a.hasA1 ? "A1" : "bez A1", a.ownCar === undefined ? "" : a.ownCar ? "auto" : "bez auta"].filter(Boolean).join(" · "),
   [a.earliestStart && `nástup ${a.earliestStart}`, a.languages].filter(Boolean).join(" · "),
 ].filter(Boolean);
 
 function Applications() {
-  const [list, reload] = useLoad<AppRow[]>(() => adminApi.applications());
+  const [list, reload] = useLoad<Application[]>(() => adminApi.applications());
   return <>
     <Head t="Prihlášky" sub="Prihlášky na konkrétne ponuky aj zo všeobecného formulára" />
     <div className="tw"><table className="tbl"><thead><tr><th>Uchádzač</th><th>Ponuka</th><th>Kontakt</th><th>Detaily</th><th>Stav</th></tr></thead><tbody>
       {list?.map((a) => <tr key={a.id}><td><b>{a.name}</b><br /><small>{fmtDateTime(a.createdAt)}</small></td><td>{a.jobTitle}<br /><small>{[a.jobRef, a.profession].filter(Boolean).join(" · ")}</small></td>
         <td>{a.phone}{a.whatsapp ? " (WA)" : ""}<br /><small>{a.email}</small></td>
-        <td><small>{appDetails(a).map((l) => <span key={l}>{l}<br /></span>)}{a.hasCv ? "CV priložené" : a.cvFileName ? a.cvFileName : "bez CV"}</small></td>
-        <td><select value={a.status} onChange={async (e) => { await adminApi.updateApplication(a.id, { status: e.target.value as AppRow["status"] }); reload(); }}>{Object.entries({ new: "nová", contacted: "kontaktovaný", placed: "umiestnený", rejected: "zamietnutý" }).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></td></tr>)}
+        <td><small>{appDetails(a).map((l) => <span key={l}>{l}<br /></span>)}{a.documents.length ? [...new Set(a.documents.map((f) => DOCUMENT_LABELS[f.kind]))].join(", ") : "bez príloh"}</small></td>
+        <td><select value={a.status} onChange={async (e) => { await adminApi.updateApplication(a.id, { status: e.target.value as Application["status"] }); reload(); }}>{Object.entries({ new: "nová", contacted: "kontaktovaný", placed: "umiestnený", rejected: "zamietnutý" }).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></td></tr>)}
     </tbody></table></div>
   </>;
 }

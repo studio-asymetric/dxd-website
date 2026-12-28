@@ -1,6 +1,7 @@
 import type {
-  AdminUser, Application, Connector, ContactMessage, ContractType, Email, Job, SiteSettings, Watchdog, DurationType,
+  AdminUser, Application, Connector, ContactMessage, ContractType, DocumentUpload, Email, Job, SiteSettings, Watchdog, DurationType,
 } from "@dxd/contract";
+import { JOB_DOCUMENTS } from "@dxd/contract";
 import { CITIES, CONNECTORS, OFFERS, PROFESSIONS, RECRUITERS, BASE_REQUIREMENTS, BASE_PATH, type Profession } from "./data.ts";
 import { autoTags } from "./tagger.ts";
 import { addDays, isoDate, pick, rng, slugify, uid } from "./util.ts";
@@ -8,7 +9,8 @@ import { addDays, isoDate, pick, rng, slugify, uid } from "./util.ts";
 export interface Store {
   jobs: Job[];
   applications: Application[];
-  cvs: Map<string, { name: string; base64: string }>;
+  /** Contents of the uploaded documents by application id, in the order of Application.documents. */
+  documents: Map<string, DocumentUpload[]>;
   messages: ContactMessage[];
   watchdogs: Watchdog[];
   emails: Email[];
@@ -19,7 +21,8 @@ export interface Store {
   seq: number;
 }
 
-const CONTRACT_WEIGHTS: ContractType[] = ["zivnost", "zivnost", "zivnost", "zivnost", "zivnost", "agentura", "tpp", "dohoda", "brigada"];
+// DXD works only with self-employed tradespeople (client call, 28 December 2026).
+const CONTRACT_WEIGHTS: ContractType[] = ["zivnost"];
 const DURATION_WEIGHTS: DurationType[] = ["fixed", "fixed", "fixed", "ongoing", "ongoing", "rolling", "seasonal"];
 
 function describe(p: Profession, city: string, hours: number) {
@@ -50,7 +53,8 @@ export function makeJob(r: () => number, n: number, now: Date, over: Partial<Job
   const hours = over.hoursPerWeek ?? pick(r, [40, 45, 50, 50, 55, 60]);
   const title = over.title ?? pick(r, p.titles);
   const ref = `DXD-${1000 + n}`;
-  const languages = r() > 0.35 ? [{ lang: (r() > 0.5 ? "DE" : "EN") as "DE" | "EN", level: pick(r, ["A2", "B1"]) }] : [];
+  // No certificate, but everyone has to be able to talk to people on site.
+  const languages = [{ lang: "DE" as const, level: "komunikatívna" }];
   const accommodation = over.accommodation ?? r() > 0.3;
   const conn = pick(r, CONNECTORS);
   const photoFile = pick(r, p.photos);
@@ -83,13 +87,13 @@ export function seed(): Store {
     profKey: "skladnik", cityName: "Mníchov", title: "Inventúra v sklade", contractType: "zivnost", featured: true,
     rates: [{ role: "Skladník", amount: 23, unit: "hour", currency: "EUR" }], hoursPerWeek: 50,
     duration: { type: "fixed", start: isoDate(addDays(now, -10)), end: isoDate(addDays(now, 6)) },
-    requirements: ["Živnosť a A1", "Angličtina alebo nemčina", "Vlastné auto"], positions: 6, publishedAt: addDays(now, -1).toISOString(),
+    requirements: [...BASE_REQUIREMENTS.zivnost, "Vlastné auto"], positions: 6, publishedAt: addDays(now, -1).toISOString(),
   }));
   jobs.push(makeJob(r, 2, now, {
     profKey: "fotovoltika", cityName: "Rastede", title: "Elektrikár na fotovoltiku", contractType: "zivnost", featured: true,
     rates: [{ role: "Elektrikár", amount: 28, unit: "hour", currency: "EUR" }, { role: "Pomocník", amount: 24, unit: "hour", currency: "EUR" }],
     hoursPerWeek: 60, duration: { type: "fixed", start: isoDate(addDays(now, 12)), end: isoDate(addDays(now, 73)) },
-    requirements: ["Živnosť", "Elektrikárska vyhláška", "Vlastné auto a náradie"], positions: 6, publishedAt: now.toISOString(),
+    requirements: [...BASE_REQUIREMENTS.zivnost, "Elektrikárska vyhláška", "Vlastné auto"], positions: 6, publishedAt: now.toISOString(),
   }));
   for (let n = 3; n <= 62; n++) {
     const status = n > 54 ? "pending" : n > 51 ? "rejected" : n > 49 ? "expired" : "approved";
@@ -127,7 +131,7 @@ export function seed(): Store {
       email: `${slugify(name).replace("-", ".")}@example.sk`, profession: j.professionLabel,
       hasTradeLicence: i % 4 !== 0, hasA1: i % 3 === 0, languages: i % 2 ? "nemčina A2" : "angličtina B1",
       ownCar: i % 2 === 0, ownTools: true, earliestStart: isoDate(addDays(now, i + 3)),
-      cvFileName: i % 3 ? `CV_${slugify(name)}.pdf` : undefined, gdpr: true,
+      documents: JOB_DOCUMENTS.map((kind) => ({ kind, fileName: `${kind}_${slugify(name)}.pdf` })), gdpr: true,
       createdAt: at.toISOString(), status: statuses[i % statuses.length],
     };
   });
@@ -145,7 +149,7 @@ export function seed(): Store {
   ];
 
   return {
-    jobs, applications, cvs: new Map(), messages, watchdogs, emails: [], connectors,
+    jobs, applications, documents: new Map(), messages, watchdogs, emails: [], connectors,
     settings: {
       companyName: "DXD s.r.o.", phoneSk: "+421 948 884 804", phoneDe: "+49 179 156 1816", email: "info@dxdgroup.eu",
       address: "Mostová 27, 034 01 Ružomberok, Slovensko",

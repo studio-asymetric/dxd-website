@@ -8,6 +8,9 @@ import { useCached } from "../lib/useCached";
 import { JobCard } from "../components/JobCard";
 import { JobsMap } from "../components/Map";
 
+/** Up to this many offers the list has no search and filters. */
+const FEW_OFFERS = 10;
+
 export function Jobs() {
   useTitle("Ponuky práce");
   const [sp, setSp] = useSearchParams();
@@ -31,12 +34,14 @@ export function Jobs() {
   const open = useCallback((slug: string) => nav(`/prace/${slug}`), [nav]);
   const pages = res ? Math.ceil(res.total / res.pageSize) : 1;
   const wdUrl = `/strazca?${new URLSearchParams({ ...(f.tags?.length && { tags: f.tags.join(",") }), ...(f.profession && { profession: f.profession }), ...(f.city && { city: f.city }) })}`;
+  // While everything fits on one screen or two there is nothing to filter; the filters come back when one is set by a link.
+  const few = meta !== undefined && meta.professions.reduce((n, p) => n + p.count, 0) <= FEW_OFFERS;
   const active = [f.profession, f.city, f.contractType, f.durationType, f.minRate, f.accommodation].filter(Boolean).length + (f.tags?.length ?? 0);
   const showResults = () => { setAdv(false); requestAnimationFrame(() => document.getElementById("vysledky")?.scrollIntoView()); };
   return (
     <div className="page"><div className="wrap">
       <h1>Ponuky práce</h1>
-      <div className={`jobsearch ${adv ? "open" : ""}`}>
+      {(!few || active > 0 || f.q) && <div className={`jobsearch ${adv ? "open" : ""}`}>
       <div className="filters" id="filtre">
         <div className="fld main"><label>Hľadať</label><input value={f.q} onChange={(e) => set("q", e.target.value)} placeholder="elektrikár, Mníchov…" /></div>
         <button type="button" className="btn big advbtn" onClick={() => setAdv(!adv)} aria-expanded={adv} aria-controls="filtre">{adv ? "Skryť podrobné vyhľadávanie" : "Podrobné vyhľadávanie"}{active > 0 && ` (${active})`}</button>
@@ -48,9 +53,9 @@ export function Jobs() {
         <div className="fld"><label>Zoradiť</label><select value={f.sort} onChange={(e) => set("sort", e.target.value)}><option value="newest">Najnovšie</option><option value="rate">Najvyššia sadzba</option><option value="start">Najskorší nástup</option></select></div>
         <label className="check"><input type="checkbox" checked={f.accommodation} onChange={(e) => set("accommodation", e.target.checked ? "1" : undefined)} />Ubytovanie</label>
       </div>
-      <div className="tagrow">{meta?.tags.filter((t) => !["živnosť", "na dobu určitú"].includes(t.tag)).slice(0, 24).map((t) => <button key={t.tag} className={`tag ${f.tags?.some((x) => x.toLowerCase() === t.tag.toLowerCase()) ? "on" : ""}`} onClick={() => toggleTag(t.tag)}>{t.tag}</button>)}</div>
+      <div className="tagrow">{meta?.tags.filter((t) => !["živnosť", "na dobu určitú", "nemčina komunikatívna"].includes(t.tag)).slice(0, 24).map((t) => <button key={t.tag} className={`tag ${f.tags?.some((x) => x.toLowerCase() === t.tag.toLowerCase()) ? "on" : ""}`} onClick={() => toggleTag(t.tag)}>{t.tag}</button>)}</div>
       <button type="button" className="btn big showres" onClick={showResults}>{res ? `Zobraziť ponuky (${res.total})` : "Zobraziť ponuky"}</button>
-      </div>
+      </div>}
       <div className="sechd" id="vysledky">
         <b>{res ? jobsText(res.total) : "Načítavam…"}</b>
         <div className="tabs" style={{ margin: 0 }}>
@@ -60,7 +65,7 @@ export function Jobs() {
         </div>
       </div>
       {res && res.total === 0 && <div className="empty"><h3>Nič sme nenašli</h3>{FEATURES.watchdog ? <><p>Nastav strážcu a pošleme ti e-mail, keď pribudne zodpovedajúca ponuka.</p><Link className="btn" to={wdUrl}>Nastaviť strážcu</Link></> : <><p>Nechaj nám číslo a profesiu. Ozveme sa, keď budeme mať prácu pre teba.</p><Link className="btn" to="/kontakt">Vyplniť prihlášku</Link></>}</div>}
-      {view === "list" ? <div className="grid">{res?.items.map((j) => <JobCard key={j.id} job={j} />)}</div> : res && <JobsMap jobs={res.items} onOpen={open} />}
+      {view === "list" ? <div className={`grid ${res && res.total > 0 && res.total <= 2 ? `few${res.total}` : ""}`}>{res?.items.map((j) => <JobCard key={j.id} job={j} />)}</div> : res && <JobsMap jobs={res.items} onOpen={open} />}
       {view === "list" && pages > 1 && <div className="tabs" style={{ marginTop: 28, justifyContent: "center" }}>{Array.from({ length: pages }, (_, i) => <button key={i} className={res!.page === i + 1 ? "on" : ""} onClick={() => { const n = new URLSearchParams(sp); n.set("page", String(i + 1)); setSp(n); }}>{i + 1}</button>)}</div>}
     </div></div>
   );

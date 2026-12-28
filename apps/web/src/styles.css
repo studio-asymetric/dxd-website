@@ -118,15 +118,23 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--blue);border-col
 .applybox{border:2px solid var(--blue);background:#fff;padding:0 22px 20px}
 .applyhd{background:var(--blue);color:#fff;margin:0 -22px 20px;padding:20px 22px}.applyhd h3{font-size:min(26px,6.4vw);text-transform:uppercase}.applyhd p{margin:8px 0 0;font-size:16px;line-height:1.4}
 .apply .form .btn{justify-content:center;width:100%}.apply .check{align-items:flex-start}.apply .check input{flex:0 0 20px;height:20px;margin:1px 0 0}
-.fld .filepick{position:relative;display:flex;align-items:center;gap:12px;border:1px solid #c9d0de;padding:6px 12px 6px 6px;cursor:pointer;font-size:15px;font-weight:400;text-transform:none;letter-spacing:0}
-.filepick input{position:absolute;inset:0;opacity:0;padding:0;cursor:pointer}.filepick b{flex:0 0 auto;background:#e8edff;color:var(--blue);padding:8px 12px}.filepick span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.filepick:focus-within{outline:2px solid var(--blue)}
+.docpick{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px}.fld .docpick label{position:relative;overflow:hidden;background:#e8edff;color:var(--blue);padding:11px 14px;font-size:16px;text-transform:none;letter-spacing:0;cursor:pointer}
+.docpick input{position:absolute;inset:0;opacity:0;padding:0;cursor:pointer}.docpick label:focus-within{outline:2px solid var(--blue);outline-offset:2px}.docpick small{font-size:14px;color:var(--mute)}.docpick.more small{position:absolute;opacity:0;pointer-events:none}.fld .docpick.more label{padding:8px 14px;font-size:15px}
+/* the camera button only where there is a camera to point at paper */
+.docpick .snap{display:none}@media(pointer:coarse){.docpick .snap{display:block}.fld .docpick label{flex:1 1 auto;text-align:center;padding:13px 14px}}
+.docfiles{list-style:none;margin:0;padding:0;display:grid;gap:4px}.docfiles li{display:flex;align-items:center;gap:8px;border:1px solid #c9d0de;padding-left:12px;font-size:15px}.docfiles span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.docfiles button{border:0;background:none;color:var(--mute);font-size:16px;width:44px;height:40px;cursor:pointer}
+.docerr{color:var(--bad);font-size:15px;font-weight:700}
+.cookies{position:fixed;left:0;right:0;bottom:0;z-index:1200;background:#fff;color:var(--ink);border-top:4px solid var(--blue);box-shadow:0 -8px 30px rgba(5,13,31,.25);padding:18px 0}.cookies .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:14px 32px}.cookies .wrap>div:first-child{flex:1 1 420px}.cookies p{margin:4px 0 0;font-size:15px;line-height:1.45}
+.cookies .acts{display:flex;gap:10px;flex:0 1 auto}.cookies .btn{justify-content:center;flex:1 1 0;white-space:nowrap}@media(max-width:760px){.cookies .wrap>div:first-child{flex-basis:100%}.cookies .acts{flex:1 1 100%}.cookies .btn{padding:14px 10px}}
+.legal{max-width:760px}.legal h2{font-size:24px;margin:36px 0 10px}.legal ul{padding-left:20px;margin:10px 0;line-height:1.5}.legal li{margin:6px 0}.legal mark{background:#fff0b8;padding:0 4px}.legal .draft{border:3px solid #e0a800;background:#fffaeb;padding:18px 22px;margin:0 0 28px}.legal section{scroll-margin-top:68px}
 .region{margin:-8px 0 14px;color:var(--mute)}
 .panel h3{font-size:min(20px,5.7vw);text-transform:uppercase;margin-bottom:14px}
 .facts{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:18px}.facts span{font-size:12px;color:var(--mute);text-transform:uppercase;letter-spacing:.06em;font-weight:700;display:block}.facts b{font-size:19px}
 ul.ck{list-style:none;padding:0;margin:0;display:grid;gap:8px}ul.ck li{padding-left:28px;position:relative}ul.ck li:before{content:"";position:absolute;left:0;top:7px;width:12px;height:12px;background:var(--blue)}
 .map{isolation:isolate;position:relative;z-index:0;height:320px;border:1px solid var(--line)}
 .stick{position:sticky;top:90px}
+/* The job form (about 860px) is taller than most laptop screens: stick by its bottom edge there, so the button stays reachable. */
+.apply.stick{top:min(90px,calc(100vh - 880px))}
 .apply .or{display:flex;align-items:center;gap:10px;color:var(--mute);margin:16px 0;font-weight:700;font-size:13px}.apply .or:before,.apply .or:after{content:"";flex:1;height:1px;background:var(--line)}
 .callbox{background:var(--night);color:#fff;padding:18px}.callbox b{font-size:26px;display:block;margin:4px 0 12px}.callbox .row{display:flex;gap:8px;flex-wrap:wrap}
 .callalt{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:16px}.callalt a{color:var(--blue);font-weight:700;padding:6px 0}.callalt span{flex-basis:100%;font-size:13px;color:var(--mute)}
@@ -135,7 +143,7 @@ ul.ck{list-style:none;padding:0;margin:0;display:grid;gap:8px}ul.ck li{padding-l
 /* services */
 .svc{list-style:none;padding:0;margin:20px 0 28px;display:flex;flex-wrap:wrap;gap:10px 28px;font-size:18px;font-weight:700}.svc li{display:flex;align-items:center;gap:10px}.svc li:before{content:"";width:10px;height:10px;background:var(--blue)}
 .ftr p{max-width:260px;text-wrap:balance}.ftr{position:relative;margin-top:-1px;background:var(--night);color:#cfd7ea;padding:50px 0 30px;font-size:15px}.ftr .wrap{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:30px}@media(max-width:760px){.ftr .wrap{grid-template-columns:1fr}}
-.ftr img{height:40px;margin-bottom:14px}.ftr b{color:#fff;display:block;margin-bottom:6px}.ftr a{display:block;text-decoration:none;margin:3px 0}.ftr .cp{grid-column:1/-1;border-top:1px solid rgba(255,255,255,.12);padding-top:18px;font-size:13px;opacity:.7}
+.ftr img{height:40px;margin-bottom:14px}.ftr b{color:#fff;display:block;margin-bottom:6px}.ftr a{display:block;text-decoration:none;margin:3px 0}.ftr button{border:0;background:none;color:inherit;font:inherit;padding:0;margin:3px 0;cursor:pointer}.ftr .cp{grid-column:1/-1;border-top:1px solid rgba(255,255,255,.12);padding-top:18px;font-size:13px;opacity:.7}
 .page{padding:50px 0 80px;min-height:60vh}.page h1{font-size:clamp(30px,4.5vw,50px);margin-bottom:18px}.page p{max-width:720px}
 /* admin */
 .adm{display:grid;grid-template-columns:230px 1fr;min-height:100vh;background:var(--bg)}
@@ -198,7 +206,7 @@ h1,h2,h3{overflow-wrap:normal;word-break:normal;hyphens:none}
 .rplay{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);width:64px;height:64px;border-radius:50%;border:0;background:rgba(255,255,255,.92);color:var(--blue);font-size:22px;cursor:pointer}
 .rmute{position:absolute;top:12px;right:12px;border:0;background:rgba(5,13,31,.6);color:#fff;font:600 12px var(--body);padding:6px 10px;cursor:pointer}
 .project{display:flex;flex-direction:column;border:1px solid var(--line)}
-.project>div:last-child{padding:18px 20px 20px}.project h4{margin:0 0 6px;font:700 20px/1.25 var(--body)}.project p{margin:0 0 10px;font-size:16px}.project span{font-size:14px;color:var(--mute)}
+.project>div:last-child{padding:18px 20px 20px}.project h4{margin:0 0 6px;font:700 20px/1.25 var(--body)}.project p{margin:0 0 10px;font-size:16px}.project span{font-size:14px;color:var(--mute)}.project details{margin-top:12px;font-size:16px}.project summary{color:var(--blue);font-weight:700;cursor:pointer}.project ul{margin:8px 0 0;padding-left:18px;line-height:1.45}.review figcaption a{display:inline-block;margin-top:6px;font-size:14px;color:var(--blue)}
 /* phones: each kind is one row to swipe, the next card peeks in */
 @media(max-width:860px){.refrow{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -24px;padding:0 24px 12px;scroll-padding:0 24px;scrollbar-width:none}.refrow>*{flex:0 0 min(82%,340px);scroll-snap-align:start}.review blockquote{font-size:21px}}
 /* general application form beside its heading */

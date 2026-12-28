@@ -9,7 +9,9 @@ RUN npm ci --workspace @dxd/web --include-workspace-root
 COPY apps/web apps/web
 ARG VITE_BASE_PATH=/dxd/
 ARG VITE_API_MODE=mock
-ENV VITE_BASE_PATH=$VITE_BASE_PATH VITE_API_MODE=$VITE_API_MODE
+# Meta pixel ID. Empty: no pixel at all. With it, the pixel still loads only after the visitor agrees.
+ARG VITE_META_PIXEL_ID=
+ENV VITE_BASE_PATH=$VITE_BASE_PATH VITE_API_MODE=$VITE_API_MODE VITE_META_PIXEL_ID=$VITE_META_PIXEL_ID
 RUN npm run build -w @dxd/web
 
 FROM nginx:1.27-alpine
