@@ -19,7 +19,6 @@ export function Layout() {
   const phone = site?.phoneSk ?? "+421 948 884 804";
   return (
     <>
-      <div className="demo">DEMO – ukážkové dáta, žiadne reálne ponuky</div>
       <header className="hdr">
         <div className="wrap">
           <Link to="/"><img src={logo} alt="DXD" /></Link>

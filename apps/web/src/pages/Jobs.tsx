@@ -1,5 +1,5 @@
-import { useCallback } from "react";
-import { useNavigate, useSearchParams, Link } from "react-router-dom";
+import { useCallback, useState } from "react";
+import { useLocation, useNavigate, useSearchParams, Link } from "react-router-dom";
 import type { JobFilters } from "@dxd/contract";
 import { DURATION_LABELS } from "@dxd/contract";
 import { api } from "../lib/api";
@@ -12,6 +12,8 @@ export function Jobs() {
   useTitle("Ponuky práce");
   const [sp, setSp] = useSearchParams();
   const nav = useNavigate();
+  // Phones only: the detailed filters stay behind a button so the jobs come first (the hero cog opens them directly).
+  const [adv, setAdv] = useState(Boolean(useLocation().state?.filters));
   const meta = useCached("meta", api.meta).data;
   // In the address, so going back from a job returns to the same view.
   const view = sp.get("view") === "map" ? "map" : "list";
@@ -29,11 +31,15 @@ export function Jobs() {
   const open = useCallback((slug: string) => nav(`/prace/${slug}`), [nav]);
   const pages = res ? Math.ceil(res.total / res.pageSize) : 1;
   const wdUrl = `/strazca?${new URLSearchParams({ ...(f.tags?.length && { tags: f.tags.join(",") }), ...(f.profession && { profession: f.profession }), ...(f.city && { city: f.city }) })}`;
+  const active = [f.profession, f.city, f.contractType, f.durationType, f.minRate, f.accommodation].filter(Boolean).length + (f.tags?.length ?? 0);
+  const showResults = () => { setAdv(false); requestAnimationFrame(() => document.getElementById("vysledky")?.scrollIntoView()); };
   return (
     <div className="page"><div className="wrap">
       <span className="eyebrow">Zákazky v Nemecku</span><h1>Ponuky práce</h1>
-      <div className="filters">
-        <div className="fld"><label>Hľadať</label><input value={f.q} onChange={(e) => set("q", e.target.value)} placeholder="elektrikár, Mníchov…" /></div>
+      <div className={`jobsearch ${adv ? "open" : ""}`}>
+      <div className="filters" id="filtre">
+        <div className="fld main"><label>Hľadať</label><input value={f.q} onChange={(e) => set("q", e.target.value)} placeholder="elektrikár, Mníchov…" /></div>
+        <button type="button" className="btn big advbtn" onClick={() => setAdv(!adv)} aria-expanded={adv} aria-controls="filtre">{adv ? "Skryť podrobné vyhľadávanie" : "Podrobné vyhľadávanie"}{active > 0 && ` (${active})`}</button>
         <div className="fld"><label>Profesia</label><select value={f.profession} onChange={(e) => set("profession", e.target.value)}><option value="">Všetky</option>{meta?.professions.map((p) => <option key={p.key} value={p.key}>{p.label} ({p.count})</option>)}</select></div>
         <div className="fld"><label>Mesto / región</label><select value={f.city} onChange={(e) => set("city", e.target.value)}><option value="">Celé Nemecko</option>{meta?.cities.map((c) => <option key={c.city} value={c.city}>{c.city} ({c.count})</option>)}</select></div>
         <div className="fld"><label>Typ spolupráce</label><select value={f.contractType} onChange={(e) => set("contractType", e.target.value)}><option value="">Všetky</option>{meta?.contractTypes.map((c) => <option key={c.key} value={c.key}>{c.label}</option>)}</select></div>
@@ -43,7 +49,9 @@ export function Jobs() {
         <label className="check"><input type="checkbox" checked={f.accommodation} onChange={(e) => set("accommodation", e.target.checked ? "1" : undefined)} />Ubytovanie</label>
       </div>
       <div className="tagrow">{meta?.tags.filter((t) => !["živnosť", "na dobu určitú"].includes(t.tag)).slice(0, 24).map((t) => <button key={t.tag} className={`tag ${f.tags?.some((x) => x.toLowerCase() === t.tag.toLowerCase()) ? "on" : ""}`} onClick={() => toggleTag(t.tag)}>{t.tag}</button>)}</div>
-      <div className="sechd">
+      <button type="button" className="btn big showres" onClick={showResults}>{res ? `Zobraziť ponuky (${res.total})` : "Zobraziť ponuky"}</button>
+      </div>
+      <div className="sechd" id="vysledky">
         <b>{res ? `${res.total} ponúk` : "Načítavam…"}</b>
         <div className="tabs" style={{ margin: 0 }}>
           <button className={view === "list" ? "on" : ""} onClick={() => setView("list")}>Zoznam</button>

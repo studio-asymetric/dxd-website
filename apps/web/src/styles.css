@@ -79,6 +79,11 @@ input,select,textarea{font:16px var(--body);padding:11px 12px;border:1px solid #
 input:focus,select:focus,textarea:focus{outline:2px solid var(--blue);border-color:var(--blue)}
 .check{display:flex;align-items:center;gap:8px;font-size:15px}.check input{width:auto}
 .tagrow{display:flex;gap:8px;flex-wrap:wrap;margin:6px 0 18px}.tag{padding:5px 11px;background:#e8edff;color:var(--blue);font-weight:700;font-size:13px;cursor:pointer;border:0}.tag.on{background:var(--blue);color:#fff}
+/* /prace on phones: search field and one big labelled button; everything else opens on demand */
+.advbtn,.showres{display:none}#vysledky{scroll-margin-top:84px}
+@media(max-width:760px){.advbtn{display:flex;flex:1 1 100%;justify-content:center;background:var(--night)}.fld.main{flex-basis:100%}.fld.main input{font-size:18px;padding:15px 14px}
+.jobsearch:not(.open) .filters>:not(.main):not(.advbtn),.jobsearch:not(.open) .tagrow{display:none}
+.jobsearch.open .showres{display:flex;width:100%;justify-content:center;margin-bottom:22px}}
 .empty{padding:50px;text-align:center;background:var(--bg)}
 /* detail */
 .dhero{background:var(--night);color:#fff;position:relative}
@@ -118,7 +123,6 @@ ul.ck{list-style:none;padding:0;margin:0;display:grid;gap:8px}ul.ck li{padding-l
 .ftr{background:var(--night);color:#cfd7ea;padding:50px 0 30px;font-size:15px}.ftr .wrap{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:30px}@media(max-width:760px){.ftr .wrap{grid-template-columns:1fr}}
 .ftr img{height:40px;margin-bottom:14px}.ftr b{color:#fff;display:block;margin-bottom:6px}.ftr a{display:block;text-decoration:none;margin:3px 0}.ftr .cp{grid-column:1/-1;border-top:1px solid rgba(255,255,255,.12);padding-top:18px;font-size:13px;opacity:.7}
 .page{padding:50px 0 80px;min-height:60vh}.page h1{font-size:clamp(30px,4.5vw,50px);margin-bottom:18px}.page p{max-width:720px}
-.demo{background:#ffb020;color:#050D1F;text-align:center;font-size:13px;font-weight:700;padding:6px}
 /* admin */
 .adm{display:grid;grid-template-columns:230px 1fr;min-height:100vh;background:var(--bg)}
 .adm aside{background:var(--night);color:#fff;padding:20px 0;position:sticky;top:0;height:100vh;overflow:auto}
