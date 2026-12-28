@@ -26,7 +26,7 @@ Real offers are in `apps/mock-api/src/offers.ts`, and only those are public. Run
 Set in `apps/mock-api/src/references.ts`. A finished job can have `details` (shown under "Viac o zákazke") and a review can link to its `source`, e.g. Google. The projects are real; the reviews are invented samples (`sample: true`, shown with an "Ukážka" label) and must be replaced before launch.
 
 ## Applications and documents
-An application for a job needs a CV, an A1 form and a trade licence (`JOB_DOCUMENTS` in the contract); the general form asks only for an optional CV. Each document arrives as one or more files in `ApplicationInput.documents`. Photos are shrunk in the browser first.
+An application for a job needs an IČO (6 to 8 digits), a CV, an A1 form and a trade licence (`JOB_DOCUMENTS` in the contract); the general form asks only for an optional CV. Each document arrives as one or more files in `ApplicationInput.documents`. Photos are shrunk in the browser first.
 
 DXD's Google Script (a row in a sheet and a Drive folder per applicant) is **not connected yet**: we have not seen the format it expects. It belongs in `POST /applications` in `apps/mock-api/src/server.ts`, where a comment marks the place. Until then uploads stay in the demo server's memory and disappear on restart, so do not collect real applications.
 

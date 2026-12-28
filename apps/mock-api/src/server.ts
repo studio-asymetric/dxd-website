@@ -139,14 +139,16 @@ app.post("/applications", async (c) => {
   const b = (await c.req.json()) as ApplicationInput;
   const job = b.jobId ? store.jobs.find((j) => j.id === b.jobId) : undefined;
   if ((b.jobId && !job) || !b.name || !b.phone || !b.profession || !b.gdpr) return c.json({ error: "Vyplň všetky povinné polia." }, 400);
+  const ico = b.ico?.replace(/\s/g, "") || undefined;
+  if (job ? !/^\d{6,8}$/.test(ico ?? "") : ico && !/^\d{6,8}$/.test(ico)) return c.json({ error: "Zadaj IČO, 6 až 8 číslic." }, 400);
   const files = b.documents ?? [];
   if (job && !JOB_DOCUMENTS.every((k) => files.some((f) => f.kind === k && f.base64))) return c.json({ error: "Prilož životopis, formulár A1 aj živnostenský list." }, 400);
-  const a = { ...b, documents: files.map(({ base64, ...f }) => f), id: uid("app_"), jobTitle: job?.title ?? "Všeobecná prihláška", jobRef: job?.ref ?? "", createdAt: new Date().toISOString(), status: "new" as const };
+  const a = { ...b, ico, documents: files.map(({ base64, ...f }) => f), id: uid("app_"), jobTitle: job?.title ?? "Všeobecná prihláška", jobRef: job?.ref ?? "", createdAt: new Date().toISOString(), status: "new" as const };
   // DXD's Google Script (sheet row and a Drive folder per applicant) gets connected here, once we know the format it expects.
   if (files.length) store.documents.set(a.id, files);
   store.applications.unshift(a);
   const yn = (v?: boolean) => (v === undefined ? undefined : v ? "áno" : "nie");
-  const rows = ([["Meno", a.name], ["Telefón", `${a.phone}${a.whatsapp ? " (WhatsApp)" : ""}`], ["E-mail", a.email], ["Profesia", a.profession],
+  const rows = ([["Meno", a.name], ["Telefón", `${a.phone}${a.whatsapp ? " (WhatsApp)" : ""}`], ["E-mail", a.email], ["IČO", a.ico], ["Profesia", a.profession],
     ["Živnosť", yn(a.hasTradeLicence)], ["A1", yn(a.hasA1)], ["Jazyky", a.languages], ["Auto", yn(a.ownCar)], ["Náradie", yn(a.ownTools)],
     ["Nástup od", a.earliestStart], ["Prílohy", a.documents.map((f) => `${DOCUMENT_LABELS[f.kind]}: ${f.fileName}`).join("<br>") || "nepriložené"], ["Poznámka", a.note]] as [string, string | undefined][]).filter(([, v]) => v);
   const table = `<table style="font-size:14px">${rows.map(([k, v]) => `<tr><td style="color:#6b7280;padding-right:12px">${k}</td><td>${v}</td></tr>`).join("")}</table>`;

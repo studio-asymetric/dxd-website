@@ -38,7 +38,7 @@ export function Privacy() {
       <section>
         <h2>Aké údaje spracúvame</h2>
         <ul>
-          <li><b>Prihláška na konkrétnu ponuku:</b> meno a priezvisko, telefón, profesia, životopis, formulár A1 a živnostenský list.</li>
+          <li><b>Prihláška na konkrétnu ponuku:</b> meno a priezvisko, telefón, IČO, profesia, životopis, formulár A1 a živnostenský list.</li>
           <li><b>Všeobecná prihláška:</b> meno a priezvisko, telefón, profesia a životopis, ak ho priložíš.</li>
           <li><b>Telefonát, WhatsApp alebo e-mail:</b> tvoj kontakt a to, čo nám napíšeš alebo povieš.</li>
           <li><b>Návšteva webu:</b> technické údaje, ktoré server potrebuje na zobrazenie stránky, napríklad IP adresa.</li>

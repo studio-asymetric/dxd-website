@@ -119,6 +119,8 @@ export interface ApplicationInput {
   name: string;
   phone: string;
   profession: string;
+  /** The applicant's company number (IČO), 6 to 8 digits. Required when applying for a job. */
+  ico?: string;
   /** Not asked in the short web form; the recruiter fills these in on the call. Missing means unknown, not "no". */
   whatsapp?: boolean;
   email?: string;

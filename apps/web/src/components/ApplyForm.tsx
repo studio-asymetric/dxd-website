@@ -46,7 +46,7 @@ export function ApplyForm({ job }: { job?: Job }) {
     setBusy(true);
     try {
       const documents = await Promise.all(files.map(async ({ kind, file }) => ({ kind, fileName: file.name, base64: await toBase64(file) })));
-      await api.submitApplication({ jobId: job?.id, name: String(d.get("name")), phone: String(d.get("phone")), profession, documents, gdpr: d.get("gdpr") === "on" });
+      await api.submitApplication({ jobId: job?.id, name: String(d.get("name")), phone: String(d.get("phone")), ico: job && String(d.get("ico")).replace(/\s/g, ""), profession, documents, gdpr: d.get("gdpr") === "on" });
       trackApplication();
       setDone(true);
     } catch (x) {
@@ -67,6 +67,9 @@ export function ApplyForm({ job }: { job?: Job }) {
       </div>
       <div className="fld"><label htmlFor={`${uid}name`}>Meno a priezvisko</label><input id={`${uid}name`} name="name" autoComplete="name" required /></div>
       <div className="fld"><label htmlFor={`${uid}phone`}>Telefón</label><input id={`${uid}phone`} name="phone" type="tel" autoComplete="tel" required /></div>
+      {job && <div className="fld"><label htmlFor={`${uid}ico`}>IČO</label>
+        <input id={`${uid}ico`} name="ico" inputMode="numeric" autoComplete="off" required pattern="\s*(\d\s*){6,8}"
+          onInvalid={(e) => e.currentTarget.setCustomValidity("Zadaj IČO, 6 až 8 číslic.")} onInput={(e) => e.currentTarget.setCustomValidity("")} /></div>}
       {asked.map((kind) => (
         <DocumentField key={kind} word={kind === "cv"} hint={kind === "cv" ? "PDF, Word alebo fotka" : "PDF alebo fotka"}
           label={`${DOCUMENT_LABELS[kind]}${needed.includes(kind) ? "" : " (nepovinné)"}`}

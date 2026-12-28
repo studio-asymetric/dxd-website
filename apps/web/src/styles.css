@@ -133,8 +133,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid var(--blue);border-col
 ul.ck{list-style:none;padding:0;margin:0;display:grid;gap:8px}ul.ck li{padding-left:28px;position:relative}ul.ck li:before{content:"";position:absolute;left:0;top:7px;width:12px;height:12px;background:var(--blue)}
 .map{isolation:isolate;position:relative;z-index:0;height:320px;border:1px solid var(--line)}
 .stick{position:sticky;top:90px}
-/* The job form (about 860px) is taller than most laptop screens: stick by its bottom edge there, so the button stays reachable. */
-.apply.stick{top:min(90px,calc(100vh - 880px))}
+/* The job form (about 940px) is taller than most laptop screens: stick by its bottom edge there, so the button stays reachable. */
+.apply.stick{top:min(90px,calc(100vh - 956px))}
 .apply .or{display:flex;align-items:center;gap:10px;color:var(--mute);margin:16px 0;font-weight:700;font-size:13px}.apply .or:before,.apply .or:after{content:"";flex:1;height:1px;background:var(--line)}
 .callbox{background:var(--night);color:#fff;padding:18px}.callbox b{font-size:26px;display:block;margin:4px 0 12px}.callbox .row{display:flex;gap:8px;flex-wrap:wrap}
 .callalt{display:flex;flex-wrap:wrap;gap:4px 18px;font-size:16px}.callalt a{color:var(--blue);font-weight:700;padding:6px 0}.callalt span{flex-basis:100%;font-size:13px;color:var(--mute)}

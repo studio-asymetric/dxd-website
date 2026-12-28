@@ -135,7 +135,7 @@ function Applications() {
     <Head t="Prihlášky" sub="Prihlášky na konkrétne ponuky aj zo všeobecného formulára" />
     <div className="tw"><table className="tbl"><thead><tr><th>Uchádzač</th><th>Ponuka</th><th>Kontakt</th><th>Detaily</th><th>Stav</th></tr></thead><tbody>
       {list?.map((a) => <tr key={a.id}><td><b>{a.name}</b><br /><small>{fmtDateTime(a.createdAt)}</small></td><td>{a.jobTitle}<br /><small>{[a.jobRef, a.profession].filter(Boolean).join(" · ")}</small></td>
-        <td>{a.phone}{a.whatsapp ? " (WA)" : ""}<br /><small>{a.email}</small></td>
+        <td>{a.phone}{a.whatsapp ? " (WA)" : ""}<br /><small>{a.email}</small>{a.ico && <><br /><small>IČO {a.ico}</small></>}</td>
         <td><small>{appDetails(a).map((l) => <span key={l}>{l}<br /></span>)}{a.documents.length ? [...new Set(a.documents.map((f) => DOCUMENT_LABELS[f.kind]))].join(", ") : "bez príloh"}</small></td>
         <td><select value={a.status} onChange={async (e) => { await adminApi.updateApplication(a.id, { status: e.target.value as Application["status"] }); reload(); }}>{Object.entries({ new: "nová", contacted: "kontaktovaný", placed: "umiestnený", rejected: "zamietnutý" }).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select></td></tr>)}
     </tbody></table></div>
