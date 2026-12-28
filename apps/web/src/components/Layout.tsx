@@ -55,7 +55,7 @@ export function Layout() {
             <b>Web</b>
             <Link to="/prace">Ponuky práce</Link>{FEATURES.watchdog && <Link to="/strazca">Strážca ponúk</Link>}<Link to="/gdpr">Ochrana údajov</Link><Link to="/obchodne-podmienky">Podmienky</Link>
             <button type="button" onClick={openConsent}>Nastavenie cookies</button>
-            <Link to="/admin">Admin (demo)</Link>
+            {import.meta.env.VITE_API_MODE !== "dxd" && <Link to="/admin">Admin (demo)</Link>}
           </div>
           <div className="cp">© 2026 DXD s.r.o. Všetky práva vyhradené.</div>
         </div>

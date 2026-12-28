@@ -3,6 +3,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 COPY packages ./packages
 COPY apps/mock-api/package.json apps/mock-api/
+COPY apps/api/package.json apps/api/
 COPY apps/web/package.json apps/web/
 RUN npm ci --workspace @dxd/mock-api --include-workspace-root
 COPY apps/mock-api apps/mock-api

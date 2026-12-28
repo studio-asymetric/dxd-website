@@ -78,6 +78,8 @@ export interface Job {
   featured: boolean;
   publishedAt: string;
   recruiter: { name: string; phone: string; whatsapp: boolean };
+  /** Last day the offer is shown (ISO date). Missing means until someone takes it down. */
+  validUntil?: string;
 }
 
 export interface JobFilters {

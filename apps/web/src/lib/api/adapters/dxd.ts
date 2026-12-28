@@ -1,17 +1,41 @@
 import type { DxdApi } from "../types";
 
 /**
- * Adapter for DXD's real API. Implement each method by calling their endpoints and mapping
- * their field names onto the types in packages/contract. Anything not implemented throws,
- * so it is obvious what is still missing.
- *
- * Switch on with VITE_API_MODE=dxd and VITE_DXD_API_URL=https://...
+ * Adapter for the production API in apps/api. Switched on with VITE_API_MODE=dxd.
+ * The watchdog (FEATURES.watchdog) exists only in the demo so far.
  */
-const nope = (name: string) => () => { throw new Error(`DXD API adapter: ${name} not implemented yet`); };
+const API = `${import.meta.env.BASE_URL}api`;
+const later = (name: string) => () => Promise.reject(new Error(`${name} is not part of the production API yet`));
+
+export async function request<T>(path: string, init: { method?: string; json?: unknown } = {}): Promise<T> {
+  const r = await fetch(`${API}${path}`, {
+    method: init.method,
+    // The admin API acts only on requests with this header, which another website cannot send.
+    headers: { ...(init.json !== undefined && { "content-type": "application/json" }), ...(path.startsWith("/admin") && { "x-dxd-admin": "1" }) },
+    body: init.json === undefined ? undefined : JSON.stringify(init.json),
+  });
+  if (!r.ok) {
+    const e = (await r.json().catch(() => ({}))) as { error?: string };
+    throw Object.assign(new Error(e.error ?? `HTTP ${r.status}`), { status: r.status });
+  }
+  return r.json() as Promise<T>;
+}
+
+function query(f: object) {
+  const p = new URLSearchParams();
+  for (const [k, v] of Object.entries(f)) if (v) p.set(k, Array.isArray(v) ? v.join(",") : String(v));
+  return p.toString();
+}
 
 export const dxdApi: DxdApi = {
-  site: nope("site"), meta: nope("meta"), listJobs: nope("listJobs"), featuredJobs: nope("featuredJobs"), references: nope("references"),
-  getJob: nope("getJob"), submitApplication: nope("submitApplication"), sendContact: nope("sendContact"),
-  createWatchdog: nope("createWatchdog"), previewWatchdog: nope("previewWatchdog"), getWatchdog: nope("getWatchdog"),
-  confirmWatchdog: nope("confirmWatchdog"), updateWatchdog: nope("updateWatchdog"), cancelWatchdog: nope("cancelWatchdog"),
+  site: () => request("/site"),
+  meta: () => request("/meta"),
+  listJobs: (f) => request(`/jobs?${query(f)}`),
+  featuredJobs: () => request("/jobs/featured"),
+  references: () => request("/references"),
+  getJob: (slug) => request(`/jobs/${encodeURIComponent(slug)}`),
+  submitApplication: (a) => request("/applications", { method: "POST", json: a }),
+  sendContact: later("sendContact"),
+  createWatchdog: later("createWatchdog"), previewWatchdog: later("previewWatchdog"), getWatchdog: later("getWatchdog"),
+  confirmWatchdog: later("confirmWatchdog"), updateWatchdog: later("updateWatchdog"), cancelWatchdog: later("cancelWatchdog"),
 };
