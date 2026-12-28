@@ -3,6 +3,7 @@ import type {
 } from "@dxd/contract";
 import { JOB_DOCUMENTS } from "@dxd/contract";
 import { CITIES, CONNECTORS, OFFERS, PROFESSIONS, RECRUITERS, BASE_REQUIREMENTS, BASE_PATH, type Profession } from "./data.ts";
+import { REAL_OFFERS } from "./offers.ts";
 import { autoTags } from "./tagger.ts";
 import { addDays, isoDate, pick, rng, slugify, uid } from "./util.ts";
 
@@ -147,6 +148,10 @@ export function seed(): Store {
     { id: "wd_3", token: "demo-bavorsko", email: "michal@example.sk", tags: ["Bavorsko"], cities: [], minRate: 24, frequency: "both", confirmed: true, active: true, createdAt: addDays(now, -5).toISOString(), lastSentAt: null, sentCount: 0 },
     { id: "wd_4", token: "demo-lesenar", email: "lukas@example.sk", tags: ["lešenár"], cities: ["Hamburg"], frequency: "instant", confirmed: false, active: true, createdAt: addDays(now, 0).toISOString(), lastSentAt: null, sentCount: 0 },
   ];
+
+  // Visitors see only real offers. The generated ones stay in the demo admin; SAMPLE_OFFERS=1 publishes them to try the site with many.
+  if (process.env.SAMPLE_OFFERS !== "1") for (const j of approved) j.status = "expired";
+  jobs.unshift(...REAL_OFFERS.map((j) => ({ ...j })));
 
   return {
     jobs, applications, documents: new Map(), messages, watchdogs, emails: [], connectors,

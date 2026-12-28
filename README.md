@@ -14,7 +14,10 @@ npm run dev:web   # http://localhost:3000/dxd/
 ```
 Admin: `/dxd/admin` – demo login prefilled (`admin@dxd.demo` / `dxd-demo`), 2FA code `000000`.
 
-To see the homepage with only a few offers, open `/dxd/?ponuky=1` (or any number) on the dev server. The published build ignores it.
+With `SAMPLE_OFFERS=1` (see Offers), to see the homepage with only a few offers, open `/dxd/?ponuky=1` (or any number) on the dev server. The published build ignores it.
+
+## Offers
+Real offers are in `apps/mock-api/src/offers.ts`, and only those are public. Run the API with `SAMPLE_OFFERS=1` to publish the generated samples too and see the site with many offers.
 
 ## Switched-off parts
 `FEATURES` in `packages/contract/index.ts` turns the watchdog (menu, pages, admin, e-mails), the homepage map and the homepage search bar back on.
