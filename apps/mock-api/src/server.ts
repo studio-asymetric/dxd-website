@@ -2,7 +2,7 @@ import { serve } from "@hono/node-server";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import type {
-  ApplicationInput, ContactInput, Dashboard, Job, JobFilters, Meta, Paged, SiteSettings, Watchdog, WatchdogInput,
+  ApplicationInput, ContactInput, Dashboard, InquiryInput, Job, JobFilters, Meta, Paged, SiteSettings, Watchdog, WatchdogInput,
 } from "@dxd/contract";
 import { CONTRACT_LABELS, DOCUMENT_LABELS, FEATURES, JOB_DOCUMENTS } from "@dxd/contract";
 import { PROFESSIONS } from "./data.ts";
@@ -166,6 +166,15 @@ app.post("/contact", async (c) => {
   store.messages.unshift(m);
   for (const to of store.settings.adminRecipients)
     await deliver(store, to, `Správa z webu od ${b.name}`, "contact-admin", layout("Nová správa z kontaktného formulára", `<p><b>${b.name}</b> (${b.contact})</p><p>${b.message}</p>`));
+  return c.json({ ok: true });
+});
+
+// The demo shows an enquiry from a German company as a message in its admin. It never reaches DXD's script.
+app.post("/inquiries", async (c) => {
+  const b = (await c.req.json()) as InquiryInput;
+  if (!b.company || !b.contact || !b.email || !b.positions?.length || !b.consent) return c.json({ error: "Bitte füllen Sie alle Pflichtfelder aus." }, 400);
+  const people = b.positions.map((p) => `${p.count}× ${p.role} (${p.rate} €/hod.)`).join(", ");
+  store.messages.unshift({ id: uid("msg_"), createdAt: new Date().toISOString(), handled: false, name: `${b.company}, ${b.contact}`, contact: `${b.email}, ${b.phone}`, message: `Dopyt od firmy: ${people}. Miesto: ${b.location}. ${b.notes}`.trim() });
   return c.json({ ok: true });
 });
 

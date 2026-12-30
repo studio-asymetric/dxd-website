@@ -271,3 +271,29 @@ export interface ProjectReference extends ReferenceBase {
   details?: string[];
 }
 export type Reference = ReviewReference | ProjectReference;
+
+/**
+ * What a German company sends when it needs people (page /unternehmen). The fields, limits and values are those of
+ * DXD's Google script behind the sheet "DXD dopyty", so the server can pass an enquiry on unchanged.
+ */
+export interface InquiryPosition { role: string; count: number; /** € net per hour and person as typed, e.g. "32,50" */ rate: string }
+export const INQUIRY_PAYMENT_DAYS = ["0", "7", "14", "30", "45", "60"] as const;
+export const INQUIRY_DURATION_UNITS = ["months", "weeks", "open"] as const;
+export const MAX_INQUIRY_POSITIONS = 10;
+export interface InquiryInput {
+  positions: InquiryPosition[];
+  location: string;
+  startAsap: boolean;
+  /** ISO date, empty when startAsap */
+  start: string;
+  durationUnit: (typeof INQUIRY_DURATION_UNITS)[number];
+  /** "1" to "104", empty when the unit is "open" */
+  durationValue: string;
+  payment: (typeof INQUIRY_PAYMENT_DAYS)[number];
+  company: string;
+  contact: string;
+  email: string;
+  phone: string;
+  notes: string;
+  consent: boolean;
+}

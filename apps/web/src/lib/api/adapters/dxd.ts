@@ -35,6 +35,7 @@ export const dxdApi: DxdApi = {
   references: () => request("/references"),
   getJob: (slug) => request(`/jobs/${encodeURIComponent(slug)}`),
   submitApplication: (a) => request("/applications", { method: "POST", json: a }),
+  submitInquiry: (i) => request("/inquiries", { method: "POST", json: i }),
   sendContact: later("sendContact"),
   createWatchdog: later("createWatchdog"), previewWatchdog: later("previewWatchdog"), getWatchdog: later("getWatchdog"),
   confirmWatchdog: later("confirmWatchdog"), updateWatchdog: later("updateWatchdog"), cancelWatchdog: later("cancelWatchdog"),

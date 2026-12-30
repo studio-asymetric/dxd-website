@@ -32,6 +32,7 @@ export function Layout() {
             <Link to="/#sluzby">Služby</Link>
             {FEATURES.watchdog && <NavLink to="/strazca">Strážca ponúk</NavLink>}
             <NavLink to="/kontakt">Kontakt</NavLink>
+            <Link to="/de" className="lang" lang="de" hrefLang="de" aria-label="Deutsch, für Unternehmen">DE</Link>
             <a className="call" href={telHref(phone)}>{phone}</a>
           </nav>
         </div>
@@ -54,6 +55,7 @@ export function Layout() {
           <div>
             <b>Web</b>
             <Link to="/prace">Ponuky práce</Link>{FEATURES.watchdog && <Link to="/strazca">Strážca ponúk</Link>}<Link to="/gdpr">Ochrana údajov</Link><Link to="/obchodne-podmienky">Podmienky</Link>
+            <Link to="/de" lang="de" hrefLang="de">Für Unternehmen (DE)</Link>
             <button type="button" onClick={openConsent}>Nastavenie cookies</button>
             {import.meta.env.VITE_API_MODE !== "dxd" && <Link to="/admin">Admin (demo)</Link>}
           </div>

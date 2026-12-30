@@ -1,5 +1,5 @@
 /** Types shared by the production API (apps/api) and its admin (apps/web/src/admin/live). */
-import type { AdminUser, Application, DocumentKind, Job, Reference, SiteSettings } from "./index.ts";
+import type { AdminUser, Application, DocumentKind, InquiryInput, Job, Reference, SiteSettings } from "./index.ts";
 
 export type Role = AdminUser["role"];
 
@@ -20,6 +20,13 @@ export interface AdminApplication extends Pick<Application, "id" | "name" | "pho
   ico: string;
 }
 
+export interface AdminInquiry extends Omit<InquiryInput, "consent"> {
+  id: string;
+  createdAt: string;
+  handled: boolean;
+  delivery: AdminApplication["delivery"];
+}
+
 export type EditableSettings = Pick<SiteSettings, "companyName" | "phoneSk" | "phoneDe" | "email" | "address" | "heroTitle" | "heroSubtitle" | "featuredCount">;
 
 export interface Overview {
@@ -32,6 +39,12 @@ export interface Overview {
   deliveriesWaiting: number;
   deliveriesFailing: number;
   deliveriesToCheck: number;
+  inquiriesNew: number;
+  inquiryDeliveryOn: boolean;
+  /** Someone gets an e-mail about a new enquiry from a company. */
+  inquiryNoticesOn: boolean;
+  /** Enquiries that failed to reach the sheet, or that a person has to look up there. */
+  inquiriesStuck: number;
   lastBackupAt: string | null;
   freeDiskMb: number;
 }

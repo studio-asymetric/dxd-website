@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import type { AdminUser, Job, Reference } from "@dxd/contract";
-import type { AdminApplication, Catalog, EditableSettings, JobInput, LoginResult, Overview, ReferenceInput, Role } from "@dxd/contract/admin";
+import type { AdminApplication, AdminInquiry, Catalog, EditableSettings, JobInput, LoginResult, Overview, ReferenceInput, Role } from "@dxd/contract/admin";
 import { request } from "../../lib/api/adapters/dxd";
 
 const send = <T = { ok: boolean }>(method: string, path: string, json: unknown = {}) => request<T>(`/admin${path}`, { method, json });
@@ -23,6 +23,10 @@ export const live = {
   deliver: (id: string, how: "retry" | "again" | "done") => send("POST", `/applications/${id}/deliver`, { how }),
   deleteApplication: (id: string) => send("DELETE", `/applications/${id}`),
   documentUrl: (id: string) => `${import.meta.env.BASE_URL}api/admin/documents/${id}`,
+  inquiries: () => get<AdminInquiry[]>("/inquiries"),
+  handleInquiry: (id: string, handled: boolean) => send("PATCH", `/inquiries/${id}`, { handled }),
+  deliverInquiry: (id: string, how: "retry" | "again" | "done") => send("POST", `/inquiries/${id}/deliver`, { how }),
+  deleteInquiry: (id: string) => send("DELETE", `/inquiries/${id}`),
   references: () => get<Reference[]>("/references"),
   addReference: (r: ReferenceInput) => send<Reference>("POST", "/references", r),
   deleteReference: (id: string) => send("DELETE", `/references/${id}`),
