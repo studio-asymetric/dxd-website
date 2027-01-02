@@ -42,6 +42,11 @@ const MIGRATIONS = [
    );`,
   `ALTER TABLE deliveries DROP COLUMN start_sent;
    ALTER TABLE deliveries ADD COLUMN started_at TEXT;`,
+  `CREATE TABLE inquiries (
+     id TEXT PRIMARY KEY, created_at TEXT NOT NULL, data TEXT NOT NULL, handled INTEGER NOT NULL DEFAULT 0,
+     attempts INTEGER NOT NULL DEFAULT 0, next_at TEXT NOT NULL, sending INTEGER NOT NULL DEFAULT 0, needs_check INTEGER NOT NULL DEFAULT 0,
+     last_error TEXT, delivered_at TEXT, remote_id TEXT
+   );`,
 ];
 
 export function openDb(dataDir: string): Db {

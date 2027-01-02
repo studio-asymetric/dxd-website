@@ -27,3 +27,5 @@ export const fmtDateTime = (iso: string) => new Date(iso).toLocaleString("sk-SK"
 export const telHref = (p: string) => `tel:${p.replace(/\s/g, "")}`;
 export const waHref = (p: string, text?: string) => `https://wa.me/${p.replace(/[^\d]/g, "")}${text ? `?text=${encodeURIComponent(text)}` : ""}`;
 export const useTitle = (t: string) => { document.title = `${t} | DXD`; };
+/** The address from the settings, which are in Slovak, for the German pages. */
+export const addressDe = (a = "Mostová 27, 034 01 Ružomberok") => `${a.replace(/,\s*(Slovensko|Slovakia)\s*$/i, "")}, Slowakei`;

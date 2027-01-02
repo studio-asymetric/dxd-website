@@ -19,6 +19,7 @@ The demo at asymetric.studio/dxd uses `docker-compose.yml` and is separate.
 | `PUBLIC_SITE_URL` | yes | Address of the site, e.g. `https://praca.example.sk` |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | first start | Creates the first owner account (password of 12+ characters). Delete both after the first login |
 | `APPS_SCRIPT_URL` | for Google | DXD's registration script, once it contains `Web.gs`. See [The Google script](#the-google-script) |
+| `INQUIRY_SCRIPT_URL` | for Google | DXD's other script, for enquiries from German companies. See [Enquiries from companies](#enquiries-from-companies) |
 | `SITE_INDEXABLE` | at launch | `true` lets search engines in. Then redeploy, it is set at build time |
 | `VITE_META_PIXEL_ID` | for adverts | Meta pixel, loaded only after consent. Set at build time |
 | `BREVO_API_KEY`, `MAIL_FROM`, `NOTIFY_EMAILS` | yes, without the script | E-mails DXD about each new application until the script is connected, with no personal data. After that the script does it, and this only warns when sending to Google keeps failing. Until one of the two is set, the admin warns that nobody is notified |
@@ -60,6 +61,14 @@ The server keeps its own copy of every application and also passes it to DXD's s
 Without the script everything else works, and each application waits on the server. When `APPS_SCRIPT_URL` is set, **all of them are sent, also the ones already handled**, and the script e-mails DXD about each one. Before setting it, delete the applications that should not go there.
 
 If the script has changed since, first compare its fields, documents and steps with `apps/api/src/delivery.ts`.
+
+## Enquiries from companies
+The German pages (`/de`, form at `/unternehmen`) save each enquiry on the server, where the admin shows it under "Dopyty firiem". With `INQUIRY_SCRIPT_URL` set, the server also passes it to DXD's script behind the sheet "DXD dopyty", in the same shape as the old website sent it. The script needs no change. Our side is `apps/api/src/inquiries.ts`.
+
+- **It works on real data**, so a test enquiry makes a real row and probably real e-mails. Agree on it with DXD first.
+- **When it is first set, all waiting enquiries are sent.** Delete test ones in the admin before that.
+- **"Skontroluj"** means the script did not answer clearly. It cannot recognise a repeated enquiry, so look in the sheet for the company, then choose "Je tam celá" or "Poslať ako novú".
+- `RETENTION_DAYS` does not cover enquiries. They stay until someone deletes them.
 
 ## Everyday operation
 - **Health:** `https://<site>/api/health` answers `{"ok":true}`. Use it for uptime alerts.

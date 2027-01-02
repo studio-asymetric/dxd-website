@@ -44,6 +44,7 @@ export const mockApi: DxdApi = {
   references: () => req("/references"),
   getJob: (slug) => req(`/jobs/${slug}`),
   submitApplication: (a) => post("/applications", a),
+  submitInquiry: (i) => post("/inquiries", i),
   sendContact: (c) => post("/contact", c),
   createWatchdog: (w) => post("/watchdogs", w),
   previewWatchdog: (w) => post("/watchdogs/preview", w),
