@@ -87,7 +87,7 @@ export function Privacy() {
 
       <section id="cookies">
         <h2>Cookies a Meta pixel</h2>
-        <p><b>Nevyhnutné.</b> Web si v tvojom prehliadači pamätá tvoju voľbu o cookies (dxd_cookies) a do zatvorenia karty aj to, kde si na stránke skončil (dxd_scroll). Tieto údaje nikam neposiela.</p>
+        <p><b>Nevyhnutné.</b> Web si v tvojom prehliadači pamätá tvoju voľbu o cookies (dxd_cookies) a do zatvorenia karty aj to, kde si na stránke skončil (dxd_scroll). Tieto údaje nikam neposiela. Ponuky práce sa zobrazia, až keď si v okne cookies vyberieš jednu z možností. Je jedno ktorú, uvidíš to isté.</p>
         <p><b>Meranie reklám, len s tvojím súhlasom.</b> Meta pixel uloží cookie _fbp (90 dní), a ak prídeš z reklamy, aj _fbc (90 dní). Meta sa dozvie, ktoré stránky si navštívil a že si odoslal prihlášku, nie však čo v nej je. Za zber týchto údajov a ich odoslanie zodpovedáme spoločne s Metou, za ďalšie spracúvanie zodpovedá Meta sama. Viac je v jej <a href="https://www.facebook.com/privacy/policy" target="_blank" rel="noreferrer">zásadách ochrany súkromia</a>. Kým nesúhlasíš, pixel sa vôbec nenačíta.</p>
         <p><button type="button" className="btn" onClick={openConsent}>Zmeniť nastavenie cookies</button></p>
       </section>
