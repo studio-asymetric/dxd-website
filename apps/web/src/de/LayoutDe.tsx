@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useState } from "react";
 import { Link, Outlet, useLocation } from "react-router-dom";
 import { CookieBar } from "../components/CookieBar";
 import { useSite } from "../components/Layout";
+import { COMPANY } from "../lib/company";
 import { openConsent } from "../lib/consent";
 import { addressDe, asset, telHref } from "../lib/format";
 import { useScrollMemory } from "../lib/useScrollMemory";
@@ -52,7 +53,7 @@ export function LayoutDe() {
             <button type="button" onClick={openConsent}>Cookie-Einstellungen</button>
             <Link to="/" lang="sk" hrefLang="sk">Pre remeselníkov (SK)</Link>
           </div>
-          <div className="cp">© 2026 DXD s.r.o. Alle Rechte vorbehalten.</div>
+          <div className="cp">© 2026 {COMPANY.name}, IČO {COMPANY.ico}, {COMPANY.registerDe}.</div>
         </div>
       </footer>
       <CookieBar lang="de" />

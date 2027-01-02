@@ -44,7 +44,7 @@ function read(body: unknown): Data {
   const email = str(b.email, "E-Mail", 160), phone = str(b.phone, "Telefon", 40);
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) bad("E-Mail");
   if (phone.replace(/\D/g, "").length < 6) bad("Telefon");
-  if (b.consent !== true) throw new UserError("Bitte stimmen Sie der Verarbeitung Ihrer Angaben zu.");
+  if (b.consent !== true) throw new UserError("Bitte bestätigen Sie den Hinweis zum Datenschutz.");
   return {
     positions, location: str(b.location, "Einsatzort", 140), startAsap, start, durationUnit, durationValue,
     payment: pick(b.payment, "Zahlungsziel", INQUIRY_PAYMENT_DAYS), company: str(b.company, "Firmenname", 200),

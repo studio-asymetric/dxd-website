@@ -23,7 +23,7 @@ The demo at asymetric.studio/dxd uses `docker-compose.yml` and is separate.
 | `SITE_INDEXABLE` | at launch | `true` lets search engines in. Then redeploy, it is set at build time |
 | `VITE_META_PIXEL_ID` | for adverts | Meta pixel, loaded only after consent. Set at build time |
 | `BREVO_API_KEY`, `MAIL_FROM`, `NOTIFY_EMAILS` | yes, without the script | E-mails DXD about each new application until the script is connected, with no personal data. After that the script does it, and this only warns when sending to Google keeps failing. Until one of the two is set, the admin warns that nobody is notified |
-| `RETENTION_DAYS` | DXD decides | Deletes applications older than this. Empty keeps them |
+| `RETENTION_DAYS` | yes | `365`. Deletes applications older than this. The privacy text promises 12 months, so change both together. The sheet and Drive are cleaned by hand |
 | `BACKUP_KEEP_DAYS` | no | Default 14 |
 
 The API refuses to start with half-filled settings and says which one is missing in its log.
@@ -68,7 +68,7 @@ The German pages (`/de`, form at `/unternehmen`) save each enquiry on the server
 - **It works on real data**, so a test enquiry makes a real row and probably real e-mails. Agree on it with DXD first.
 - **When it is first set, all waiting enquiries are sent.** Delete test ones in the admin before that.
 - **"Skontroluj"** means the script did not answer clearly. It cannot recognise a repeated enquiry, so look in the sheet for the company, then choose "Je tam celá" or "Poslať ako novú".
-- `RETENTION_DAYS` does not cover enquiries. They stay until someone deletes them.
+- `RETENTION_DAYS` does not cover enquiries. The privacy text promises 12 months, so delete older ones by hand.
 
 ## Everyday operation
 - **Health:** `https://<site>/api/health` answers `{"ok":true}`. Use it for uptime alerts.

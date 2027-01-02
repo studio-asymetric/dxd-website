@@ -76,7 +76,7 @@ export function ApplyForm({ job }: { job?: Job }) {
           files={docs[kind] ?? []} onChange={(f) => setDocs((cur) => ({ ...cur, [kind]: f }))}
           error={missing && needed.includes(kind) && !docs[kind]?.length ? "Prilož tento dokument." : undefined} />
       ))}
-      <label className="check"><input type="checkbox" name="gdpr" required /><span>Súhlasím so spracovaním osobných údajov (<Link to="/gdpr" target="_blank">GDPR</Link>)</span></label>
+      <label className="check"><input type="checkbox" name="gdpr" required /><span>{job ? "Beriem na vedomie, ako DXD spracúva moje osobné údaje" : "Súhlasím, aby DXD spracúvalo moje osobné údaje a ozvalo sa mi s vhodnou zákazkou"} (<Link to="/gdpr" target="_blank">ochrana údajov</Link>)</span></label>
       {err && <div className="msg err" role="alert">{err}</div>}
       <button className="btn big" disabled={busy}>{busy ? "Odosielam…" : "Odoslať prihlášku"}</button>
     </form>
