@@ -11,6 +11,8 @@ export interface Config {
   firstAdmin?: { email: string; password: string };
   /** Address of DXD's Google script, ending in /exec. */
   appsScriptUrl?: string;
+  /** Address of DXD's other Google script, the one for enquiries from German companies. */
+  inquiryScriptUrl?: string;
   mail?: { brevoKey: string; from: string; notify: string[] };
   /** Applications older than this many days are deleted. Unset keeps them until someone deletes them. */
   retentionDays?: number;
@@ -38,8 +40,13 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   if (!siteUrl) problems.push("PUBLIC_SITE_URL is missing, e.g. https://praca.example.sk");
   const admin = group("ADMIN_EMAIL", "ADMIN_PASSWORD");
   if (admin?.[1] && admin[1].length < 12) problems.push("ADMIN_PASSWORD needs at least 12 characters");
-  const script = get("APPS_SCRIPT_URL");
-  if (script && !/^https:\/\/script\.google\.com\/.+\/exec$/.test(script)) problems.push("APPS_SCRIPT_URL must look like https://script.google.com/macros/s/.../exec");
+  const scriptUrl = (k: string) => {
+    const v = get(k);
+    if (v && !/^https:\/\/script\.google\.com\/.+\/exec$/.test(v)) problems.push(`${k} must look like https://script.google.com/macros/s/.../exec`);
+    return v;
+  };
+  const script = scriptUrl("APPS_SCRIPT_URL"), inquiryScript = scriptUrl("INQUIRY_SCRIPT_URL");
+  if (script && script === inquiryScript) problems.push("INQUIRY_SCRIPT_URL and APPS_SCRIPT_URL are two different scripts");
   const mail = group("BREVO_API_KEY", "MAIL_FROM", "NOTIFY_EMAILS");
 
   const cfg: Config = {
@@ -51,6 +58,7 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     cookieSecure: get("COOKIE_SECURE") !== "false",
     firstAdmin: admin && { email: admin[0], password: admin[1] },
     appsScriptUrl: script,
+    inquiryScriptUrl: inquiryScript,
     mail: mail && { brevoKey: mail[0], from: mail[1], notify: (mail[2] ?? "").split(",").map((x) => x.trim()).filter(Boolean) },
     retentionDays: number("RETENTION_DAYS"),
   };

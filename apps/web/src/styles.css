@@ -241,3 +241,21 @@ div.active{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 16p
 .dxdmap .leaflet-tooltip{background:#fff;color:var(--night);border:0;border-radius:0;font:600 14px var(--body)}
 .dxdmap:after{content:"Mapu posunieš dvoma prstami";position:absolute;inset:0;z-index:1100;display:grid;place-items:center;padding:20px;text-align:center;background:rgba(5,13,31,.72);color:#fff;font:700 18px var(--body);opacity:0;pointer-events:none;transition:opacity .2s}
 .dxdmap.hint:after{opacity:1}
+
+/* German pages for companies */
+.heroacts{display:flex;flex-wrap:wrap;gap:12px}
+.services{margin-top:26px;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr))}
+.service{background:#fff;border:1px solid var(--line);display:flex;flex-direction:column}.service .ph{height:210px;background:#222 center/cover}
+.service>div:last-child{padding:24px}.service h3{font-size:min(21px,5.4vw);text-transform:uppercase}.service p{margin:12px 0 18px}
+.sec .areas{margin:28px 0 0;max-width:none}
+.values{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(240px,100%),1fr));gap:24px 40px;margin:32px 0 0}.values dt{font-weight:700;font-size:20px}.values dd{margin:4px 0 0;color:#b8c3dc}
+.inquiry{max-width:1000px}.inquiry .lead{color:var(--mute);font-size:18px;margin:0 0 10px}.inquiry .lead a{color:var(--blue);font-weight:700;white-space:nowrap}
+.inquiry h2{font-size:min(24px,5.8vw);margin-top:26px}
+.inquiry .fld label{font-size:15px;text-transform:none;letter-spacing:0;color:var(--ink)}.inquiry .check input{flex:0 0 20px;width:20px;height:20px}
+.inquiry .check{align-items:flex-start}.fld .check label{font-weight:400}.fld>.check{align-items:center;margin-top:6px}
+.inquiry .form>.btn{justify-self:start}@media(max-width:560px){.inquiry .form>.btn{justify-self:stretch;justify-content:center}}
+.position{border:1px solid var(--line);background:var(--bg);margin:0;padding:14px 18px 18px;display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1.3fr);gap:12px;min-width:0}.position legend{font-weight:700;padding:0 6px;margin-left:-6px}
+.position .linkbtn{grid-column:1/-1}.linkbtn{justify-self:start;border:0;background:none;color:var(--blue);font:700 16px var(--body);padding:8px 0;cursor:pointer}
+@media(max-width:640px){.position{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr)}.position .wide{grid-column:1/-1}}
+.pair{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);gap:8px}
+.inquiry input:disabled{background:var(--line);color:var(--mute)}

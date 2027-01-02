@@ -1,5 +1,5 @@
 import type {
-  Application, ApplicationInput, Connector, ContactInput, ContactMessage, Dashboard, Email, Job, JobFilters, Meta,
+  Application, ApplicationInput, Connector, ContactInput, ContactMessage, Dashboard, Email, InquiryInput, Job, JobFilters, Meta,
   Paged, Reference, SiteSettings, Watchdog, WatchdogInput, AdminUser, JobStatus,
 } from "@dxd/contract";
 
@@ -15,6 +15,7 @@ export interface DxdApi {
   references(): Promise<Reference[]>;
   getJob(slug: string): Promise<{ job: Job; similar: Job[] }>;
   submitApplication(a: ApplicationInput): Promise<{ ok: boolean; id: string }>;
+  submitInquiry(i: InquiryInput): Promise<{ ok: boolean }>;
   sendContact(c: ContactInput): Promise<{ ok: boolean }>;
   createWatchdog(w: WatchdogInput): Promise<{ ok: boolean; token: string; matching: number }>;
   previewWatchdog(w: WatchdogInput): Promise<{ matching: number }>;

@@ -1,8 +1,8 @@
 import { useEffect, useState, type FormEvent, type ReactNode } from "react";
 import { Link, NavLink, Navigate, Outlet, Route, Routes, useNavigate, useOutletContext } from "react-router-dom";
 import type { AdminUser } from "@dxd/contract";
-import type { AdminApplication, EditableSettings, LoginResult, Role } from "@dxd/contract/admin";
-import { asset, fmtDateTime, telHref, useTitle } from "../../lib/format";
+import type { AdminApplication, AdminInquiry, EditableSettings, LoginResult, Role } from "@dxd/contract/admin";
+import { asset, fmtDate, fmtDateTime, telHref, useTitle } from "../../lib/format";
 import { act, live, toast, useLoad } from "./api";
 import { JobEditor, JobList } from "./Jobs";
 import { ReferenceList } from "./References";
@@ -63,7 +63,7 @@ function Shell() {
   useEffect(() => { live.me().then(setMe).catch(() => setMe(null)); }, []);
   if (me === undefined) return <p style={{ padding: 30 }}>Načítavam…</p>;
   if (!me) return <Navigate to="/admin/login" replace />;
-  const items: [string, string][] = [["", "Prehľad"], ["prihlasky", "Prihlášky"], ["ponuky", "Ponuky"], ["referencie", "Referencie"],
+  const items: [string, string][] = [["", "Prehľad"], ["prihlasky", "Prihlášky"], ["dopyty", "Dopyty firiem"], ["ponuky", "Ponuky"], ["referencie", "Referencie"],
     ...(me.role !== "recruiter" ? [["nastavenia", "Údaje na webe"] as [string, string]] : []), ...(me.role === "owner" ? [["pouzivatelia", "Používatelia"] as [string, string]] : []), ["ucet", "Moje heslo"]];
   return (
     <div className="adm">
@@ -86,25 +86,28 @@ function Home() {
     !d.deliveryOn && "Google tabuľka nie je pripojená. Prihlášky sa ukladajú iba tu.",
     d.deliveriesFailing > 0 && `Prihlášky, ktoré sa nepodarilo poslať do Google tabuľky: ${d.deliveriesFailing}. Sú uložené tu a posielanie sa opakuje.`,
     d.deliveriesToCheck > 0 && `Prihlášky, pri ktorých treba pozrieť do Google tabuľky, či tam už sú: ${d.deliveriesToCheck}. Nájdeš ich v časti Prihlášky.`,
+    !d.inquiryDeliveryOn && `Tabuľka dopytov od firiem nie je pripojená. Dopyty sa ukladajú iba tu${d.inquiryNoticesOn ? "" : " a nikomu o nich nechodí e-mail"}.`,
+    d.inquiriesStuck > 0 && `Dopyty od firiem, ktoré sa nedostali do Google tabuľky alebo ich tam treba skontrolovať: ${d.inquiriesStuck}. Nájdeš ich v časti Dopyty firiem.`,
     (!d.lastBackupAt || Date.now() - +new Date(d.lastBackupAt) > 36 * 3_600_000) && "Za posledný deň sa nevytvorila záloha.",
     d.freeDiskMb < 2000 && `Na serveri dochádza miesto (${d.freeDiskMb} MB). Pod 500 MB web prestane prijímať prihlášky.`,
   ].filter(Boolean);
   return <>
     <Head t="Prehľad" />
     {warnings.map((w) => <div className="msg err" key={String(w)} role="alert" style={{ marginBottom: 12 }}>{w}</div>)}
-    <div className="kpis">{([["Nové prihlášky", d.applicationsNew], ["Prihlášky za 7 dní", d.applicationsWeek], ["Ponuky na webe", d.jobsPublished]] as const).map(([l, v]) => <div className="kpi" key={l}><b>{v}</b><span>{l}</span></div>)}</div>
+    <div className="kpis">{([["Nové prihlášky", d.applicationsNew], ["Prihlášky za 7 dní", d.applicationsWeek], ["Nové dopyty firiem", d.inquiriesNew], ["Ponuky na webe", d.jobsPublished]] as const).map(([l, v]) => <div className="kpi" key={l}><b>{v}</b><span>{l}</span></div>)}</div>
     {d.lastBackupAt && <p className="sub">Posledná záloha: {fmtDateTime(d.lastBackupAt)}</p>}
   </>;
 }
 
-function DeliveryCell({ a, reload }: { a: AdminApplication; reload: () => void }) {
-  const d = a.delivery;
-  const send = async (how: "retry" | "again" | "done", done: string) => { if (await act(() => live.deliver(a.id, how), done)) { reload(); setTimeout(reload, 5000); } };
+type How = "retry" | "again" | "done";
+/** For an application and for an enquiry from a company; `question` is asked before sending one as new. */
+function DeliveryCell({ d, deliver, question, reload }: { d: AdminApplication["delivery"]; deliver: (how: How) => Promise<unknown>; question: string; reload: () => void }) {
+  const send = async (how: How, done: string) => { if (await act(() => deliver(how), done)) { reload(); setTimeout(reload, 5000); } };
   if (d.state === "delivered") return d.number ? <>{d.number}</> : <span className="pill ok">je v tabuľke</span>;
   if (d.state === "off") return <small>nepripojené</small>;
   if (d.state === "check") return <><span className="pill error">skontroluj</span><br /><small>{d.lastError}</small>
     <div className="acts" style={{ marginTop: 6 }}><button className="btn sm ghost dark" onClick={() => send("done", "Označené")}>Je tam celá</button>
-      <button className="btn sm ghost dark" onClick={() => { if (confirm("Poslať ako novú prihlášku? Ak je v tabuľke neúplný riadok a priečinok, vymaž ich.")) void send("again", "Posielam znova"); }}>Poslať ako novú</button></div></>;
+      <button className="btn sm ghost dark" onClick={() => { if (confirm(question)) void send("again", "Posielam znova"); }}>Poslať ako novú</button></div></>;
   return <><span className={`pill ${d.state === "failing" ? "error" : "pending"}`}>{d.state === "failing" ? "nepodarilo sa" : "čaká"}</span>{d.lastError && <><br /><small>{d.lastError}</small></>}<br />
     <button className="btn sm ghost dark" style={{ marginTop: 6 }} onClick={() => send("retry", "Posielam znova")}>Skúsiť znova</button></>;
 }
@@ -131,10 +134,33 @@ function Applications() {
           <td><b>{a.name}</b><br /><a href={telHref(a.phone)}>{a.phone}</a><br /><small>{fmtDateTime(a.createdAt)}</small></td>
           <td>{a.jobTitle}<br /><small>{[a.jobRef, a.profession, a.ico && `IČO ${a.ico}`].filter(Boolean).join(", ")}</small></td>
           <td>{a.documents.length ? a.documents.map((d) => <span key={d.id}><a href={live.documentUrl(d.id)} title={d.fileName}>{DOC_LABELS[d.kind]}</a> <small>{(d.size / 1024 / 1024).toLocaleString("sk-SK", { maximumFractionDigits: 1 })} MB</small><br /></span>) : <small>bez dokladov</small>}</td>
-          <td><DeliveryCell a={a} reload={reload} /></td>
+          <td><DeliveryCell d={a.delivery} deliver={(how) => live.deliver(a.id, how)} question="Poslať ako novú prihlášku? Ak je v tabuľke neúplný riadok a priečinok, vymaž ich." reload={reload} /></td>
           <td><select aria-label={`Stav: ${a.name}`} value={a.status} onChange={async (e) => { if (await act(() => live.updateApplication(a.id, { status: e.target.value as AdminApplication["status"] }))) reload(); }}>{Object.entries(STATUS).map(([k, v]) => <option key={k} value={k}>{v}</option>)}</select>
             {a.adminNote && <><br /><small>{a.adminNote}</small></>}</td>
           <td><div className="acts"><button className="btn sm ghost dark" onClick={() => note(a)}>Poznámka</button><button className="btn sm danger" onClick={() => remove(a)}>Vymazať</button></div></td>
+        </tr>)}
+      </tbody></table></div>}
+  </>;
+}
+
+const UNITS = { months: "mes.", weeks: "týž.", open: "bez konca" };
+function Inquiries() {
+  const { data: list, error, reload } = useLoad(live.inquiries);
+  if (!list) return <Loading error={error} />;
+  const remove = async (i: AdminInquiry) => {
+    if (confirm(`Natrvalo vymazať dopyt firmy ${i.company}?\n\nRiadok v Google tabuľke treba vymazať zvlášť.`) && await act(() => live.deleteInquiry(i.id), "Vymazané")) void reload();
+  };
+  return <>
+    <Head t="Dopyty firiem" sub="Nemecké firmy, ktoré cez web hľadajú ľudí." />
+    {!list.length ? <div className="empty">Žiadne dopyty.</div> :
+      <div className="tw"><table className="tbl"><thead><tr><th>Firma</th><th>Koho hľadá</th><th>Kde a kedy</th><th>Google</th><th>Vybavené</th><th></th></tr></thead><tbody>
+        {list.map((i) => <tr key={i.id}>
+          <td><b>{i.company}</b><br />{i.contact}<br /><a href={telHref(i.phone)}>{i.phone}</a><br /><a href={`mailto:${i.email}`}>{i.email}</a><br /><small>{fmtDateTime(i.createdAt)}</small></td>
+          <td>{i.positions.map((p, n) => <div key={n}>{p.count}× {p.role}, {p.rate} €/hod.</div>)}{i.notes && <small style={{ whiteSpace: "pre-wrap" }}>{i.notes}</small>}</td>
+          <td>{i.location}<br />{i.startAsap ? "čo najskôr" : fmtDate(i.start)}, {i.durationValue} {UNITS[i.durationUnit]}<br /><small>splatnosť {i.payment === "0" ? "ihneď" : `${i.payment} dní`}</small></td>
+          <td><DeliveryCell d={i.delivery} deliver={(how) => live.deliverInquiry(i.id, how)} question="Poslať dopyt do tabuľky ešte raz?" reload={reload} /></td>
+          <td><input type="checkbox" style={{ width: 22, height: 22 }} aria-label={`Vybavené: ${i.company}`} checked={i.handled} onChange={async (e) => { if (await act(() => live.handleInquiry(i.id, e.target.checked))) void reload(); }} /></td>
+          <td><button className="btn sm danger" onClick={() => remove(i)}>Vymazať</button></td>
         </tr>)}
       </tbody></table></div>}
   </>;
@@ -213,7 +239,7 @@ export function LiveAdmin() {
   return <Routes>
     <Route path="login" element={<Login />} />
     <Route element={<Shell />}>
-      <Route index element={<Home />} /><Route path="prihlasky" element={<Applications />} />
+      <Route index element={<Home />} /><Route path="prihlasky" element={<Applications />} /><Route path="dopyty" element={<Inquiries />} />
       <Route path="ponuky" element={<JobList />} /><Route path="ponuky/nova" element={<JobEditor />} /><Route path="ponuky/:id" element={<JobEditor />} />
       <Route path="referencie" element={<ReferenceList />} /><Route path="nastavenia" element={<Settings />} />
       <Route path="pouzivatelia" element={<Users />} /><Route path="ucet" element={<Account />} />

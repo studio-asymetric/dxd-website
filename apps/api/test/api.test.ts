@@ -11,6 +11,7 @@ import { backup } from "../src/backup.ts";
 import { loadConfig, type Config } from "../src/config.ts";
 import { openDb } from "../src/db.ts";
 import { Delivery } from "../src/delivery.ts";
+import { InquiryDelivery } from "../src/inquiries.ts";
 import { cleanName, detectType, FileStore } from "../src/files.ts";
 import { FakeScript } from "./fake-script.ts";
 
@@ -31,7 +32,7 @@ before(async () => {
   };
   db = openDb(cfg.dataDir); files = new FileStore(cfg.dataDir); auth = new Auth(db); delivery = new Delivery(cfg, db, files);
   await auth.addUser("Owner", "Owner@Example.sk", "owner", PASSWORD);
-  app = createApp({ cfg, db, files, delivery, auth });
+  app = createApp({ cfg, db, files, delivery, inquiries: new InquiryDelivery(cfg, db), auth });
 });
 after(() => { script.close(); db.close(); rmSync(dir, { recursive: true }); });
 
@@ -213,7 +214,7 @@ test("when the script has forgotten an unfinished application, a person decides"
 
 test("without the script: DXD gets a notice, the admin works, and everything goes out once it is connected", async () => {
   const bare: Config = { ...cfg, appsScriptUrl: undefined }, mailed: Config = { ...bare, mail: { brevoKey: "k", from: "web@example.sk", notify: ["dxd@example.sk"] } };
-  const appOf = (c: Config) => createApp({ cfg: c, db, files, delivery: new Delivery(c, db, files), auth });
+  const appOf = (c: Config) => createApp({ cfg: c, db, files, delivery: new Delivery(c, db, files), inquiries: new InquiryDelivery(c, db), auth });
   const get = async (c: Config, path: string) => (await appOf(c).request(path, { headers: { cookie, "x-dxd-admin": "1" } })).json() as any;
   assert.equal((await get(bare, "/admin/overview")).noticesOn, false);
   assert.equal((await get(mailed, "/admin/overview")).noticesOn, true);
