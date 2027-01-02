@@ -139,7 +139,7 @@ test("a job application needs all three documents; the general one does not", as
   assert.deepEqual(a.files.map((f) => f.type), ["zivotopis", "a1", "a1", "zivnost"]);
   assert.equal(a.files[0].b64, PDF);
   assert.deepEqual([g.form, g.status, g.files.length], ["general", "Nový", 0]);
-  assert.equal((await (await call("/admin/applications")).json() as any[]).find((x) => x.ico).delivery.number, "DXD-P-2026-0001");
+  assert.equal((await (await call("/admin/applications")).json() as any[]).find((x) => x.ico).delivery.number, "DXD-Z-2026-0001");
 });
 
 test("the honeypot answers normally and stores nothing", async () => {
@@ -170,7 +170,7 @@ const apply = async (name: string) => { await call("/applications", "POST", { ..
 const decide = async (id: string, how: string) => { const r = await call(`/admin/applications/${id}/deliver`, "POST", { how }); await settle(); return r.status; };
 
 test("a delivery that fails at any step continues without a second row, file or e-mail", async () => {
-  for (const [action, fault] of [["get", "html"], ["get", "other-script"], ["start", "refuse"], ["upload", "refuse"], ["upload", "html"], ["finish", "refuse"], ["finish", "lost-answer"]] as const) {
+  for (const [action, fault] of [["info", "html"], ["info", "other-script"], ["start", "refuse"], ["start", "lost-answer"], ["upload", "refuse"], ["upload", "html"], ["upload", "lost-answer"], ["finish", "refuse"], ["finish", "lost-answer"]] as const) {
     const name = `Peter ${action} ${fault}`, mails = script.mails;
     script.faults = { [action]: fault };
     const a = await apply(name);
@@ -185,10 +185,14 @@ test("a delivery that fails at any step continues without a second row, file or 
   }
 });
 
-test("when the script may already have the row, a person decides", async () => {
+test("when the script has forgotten an unfinished application, a person decides", async () => {
+  // No answer to start, and the next chance comes only after the script's two days.
   script.faults = { start: "lost-answer" };
   let a = await apply("Ján Nejasný");
-  assert.equal(a.delivery.state, "check");
+  assert.equal(a.delivery.state, "failing");
+  db.prepare("UPDATE deliveries SET started_at = '2020-01-01T00:00:00.000Z' WHERE application_id = ?").run(a.id);
+  await decide(a.id, "retry");
+  assert.equal((await find("Ján Nejasný")).delivery.state, "check");
   await decide(a.id, "retry");
   assert.equal(rowsOf("Ján Nejasný").length, 1, "never repeated by itself");
   assert.equal(await decide(a.id, "again"), 200);
@@ -201,19 +205,10 @@ test("when the script may already have the row, a person decides", async () => {
   script.sessions.clear();
   await decide(a.id, "retry");
   a = await find("Ján Vypršaný");
-  assert.equal(a.delivery.state, "check"); assert.match(a.delivery.lastError, /DXD-P-2026-/);
+  assert.equal(a.delivery.state, "check"); assert.match(a.delivery.lastError, /DXD-Z-2026-/);
   assert.equal(rowsOf("Ján Vypršaný").length, 1);
   await decide(a.id, "done");
   assert.equal((await find("Ján Vypršaný")).delivery.state, "delivered");
-});
-
-test("a restart in the middle of start is noticed too", async () => {
-  script.faults = { get: "html" };
-  const a = await apply("Ján Reštart");
-  db.prepare("UPDATE deliveries SET start_sent = 1 WHERE application_id = ?").run(a.id);
-  await decide(a.id, "retry");
-  assert.equal((await find("Ján Reštart")).delivery.state, "check");
-  assert.equal(rowsOf("Ján Reštart").length, 0);
 });
 
 test("without the script: DXD gets a notice, the admin works, and everything goes out once it is connected", async () => {

@@ -7,7 +7,7 @@ The demo at asymetric.studio/dxd uses `docker-compose.yml` and is separate.
 ## 1. Before the first deploy
 - Server with Coolify, ports 80 and 443 open.
 - An address of the site that points to the server. A temporary one is fine, see [Temporary address](#temporary-address).
-- The address of DXD's script "DXD web – prihlášky" (in that project: Deploy > Manage deployments > Web app, ending in `/exec`). Not the registration script, see [The Google script](#the-google-script). It can also be connected later, see [Connecting it later](#connecting-it-later).
+- The address of DXD's registration script, ending in `/exec`. It can also be connected later, see [Connecting it later](#connecting-it-later).
 
 ## 2. Coolify
 1. New resource from this repository, build pack **Docker Compose**, compose file `/docker-compose.prod.yml`.
@@ -18,7 +18,7 @@ The demo at asymetric.studio/dxd uses `docker-compose.yml` and is separate.
 |---|---|---|
 | `PUBLIC_SITE_URL` | yes | Address of the site, e.g. `https://praca.example.sk` |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | first start | Creates the first owner account (password of 12+ characters). Delete both after the first login |
-| `APPS_SCRIPT_URL` | for Google | DXD's script "DXD web – prihlášky". Treat it as a secret: whoever knows it can send applications |
+| `APPS_SCRIPT_URL` | for Google | DXD's registration script, once it contains `Web.gs`. See [The Google script](#the-google-script) |
 | `SITE_INDEXABLE` | at launch | `true` lets search engines in. Then redeploy, it is set at build time |
 | `VITE_META_PIXEL_ID` | for adverts | Meta pixel, loaded only after consent. Set at build time |
 | `BREVO_API_KEY`, `MAIL_FROM`, `NOTIFY_EMAILS` | yes, without the script | E-mails DXD about each new application until the script is connected, with no personal data. After that the script does it, and this only warns when sending to Google keeps failing. Until one of the two is set, the admin warns that nobody is notified |
@@ -47,18 +47,17 @@ Switching to the real domain, as the last step:
 3. In Coolify, put the new address on `web` and in `PUBLIC_SITE_URL`, set `SITE_INDEXABLE` to `true`, then redeploy. Data stays. Everyone signs in to the admin again, with the same password and code.
 
 ## The Google script
-The server keeps its own copy of every application and also passes it to DXD's script in the script's own steps: `start` (row and Drive folder), `upload` for each document, `finish` (status "Nový" and the e-mails). The code is `apps/api/src/delivery.ts`.
+The server keeps its own copy of every application and also passes it to DXD's script "DXD zivnostnici - registracia" in steps: `start` (row and Drive folder), `upload` for each document, `finish` (status "Nový" and an e-mail to DXD). Our side is `apps/api/src/delivery.ts`. The script's side is the file `Web.gs` in that project, plus one changed line in `doPost` in `Kód.gs`.
 
-- **Two scripts, do not mix them up.** The site uses only the separate project "DXD web – prihlášky". The project "DXD zivnostnici - registracia" runs DXD's contracts: never put its address in `APPS_SCRIPT_URL`, never run its `setup` and never make a new deployment there, because that changes its address and breaks the links for signing contracts.
-- **Setting up the web script** (its `setup` and first deployment) happens only in its own project. Later changes go out through Manage deployments > Edit > New version, which keeps the address.
-- **It works on real data.** Every finished application e-mails DXD. Test with your own phone number and delete the row and folder afterwards.
-- **After a failure** the server continues where it stopped, for up to 6 hours, which is how long the script remembers an unfinished application.
-- **"Skontroluj"** in the admin means that the script stopped answering at a point where the row may already exist. Look in the sheet for the name, then choose "Je tam celá" or "Poslať ako novú". The server never makes that choice itself, so it cannot create a second row.
-- **Limit:** the script takes 5 applications per phone number in 6 hours. More are kept and sent later.
-- **"Súhlas s ďalšími ponukami"** is always "Nie", because the website does not ask for it.
+- **Only DXD changes and deploys the script**, through Manage deployments > Edit > New version. DXD's contracts live in the same project: a new deployment would change its address and break the links for signing contracts. Never run its `setup`, never move the sheet's columns.
+- **It works on real data.** Every finished application e-mails DXD. Put TEST in the name, use made-up data, and have the row and the folder deleted afterwards.
+- **After a failure** the server continues where it stopped. The script recognises an application and a file it already has, so repeating a step makes no second row, folder, file or e-mail. It remembers them for 2 days.
+- **"Skontroluj"** in the admin means that those 2 days have passed and the row may or may not exist. Look in the sheet, then choose "Je tam celá" or "Poslať ako novú".
+- **Limit:** the script takes 3 applications per phone number in 6 hours. More are kept and sent later.
+- **What the site does not ask** (date of birth, address, DIČ, experience and so on) stays empty in the sheet. The job offer is at the start of "Poznámka".
 
 ### Connecting it later
-Without the script everything else works, and each application waits on the server. When `APPS_SCRIPT_URL` is set, **all of them are sent, also the ones already handled**, and the script e-mails DXD and each applicant who gave an e-mail. Before setting it, delete the applications that should not go there.
+Without the script everything else works, and each application waits on the server. When `APPS_SCRIPT_URL` is set, **all of them are sent, also the ones already handled**, and the script e-mails DXD about each one. Before setting it, delete the applications that should not go there.
 
 If the script has changed since, first compare its fields, documents and steps with `apps/api/src/delivery.ts`.
 
