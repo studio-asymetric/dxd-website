@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import { telHref, useTitle, waHref } from "../lib/format";
 import { ApplyBox } from "../components/ApplyForm";
 import { useSite } from "../components/Layout";
@@ -22,7 +23,7 @@ export function Contact() {
   );
 }
 
-export function Legal({ title }: { title: string }) {
-  useTitle(title);
-  return <div className="page"><div className="wrap"><h1>{title}</h1><p>Tu bude text dodaný spoločnosťou DXD s.r.o. (ukážková verzia webu).</p></div></div>;
+export function NotFound() {
+  useTitle("Stránka sa nenašla");
+  return <div className="page"><div className="wrap"><h1>Stránka sa nenašla</h1><p><Link to="/" className="btn">Na úvodnú stránku</Link></p></div></div>;
 }

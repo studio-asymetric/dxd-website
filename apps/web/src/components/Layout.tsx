@@ -3,6 +3,7 @@ import { Link, NavLink, Outlet, useLocation } from "react-router-dom";
 import { FEATURES } from "@dxd/contract";
 import { api } from "../lib/api";
 import { asset, telHref, waHref } from "../lib/format";
+import { COMPANY } from "../lib/company";
 import { openConsent } from "../lib/consent";
 import { useCached } from "../lib/useCached";
 import { useScrollMemory } from "../lib/useScrollMemory";
@@ -59,7 +60,7 @@ export function Layout() {
             <button type="button" onClick={openConsent}>Nastavenie cookies</button>
             {import.meta.env.VITE_API_MODE !== "dxd" && <Link to="/admin">Admin (demo)</Link>}
           </div>
-          <div className="cp">© 2026 DXD s.r.o. Všetky práva vyhradené.</div>
+          <div className="cp">© 2026 {COMPANY.name}, IČO {COMPANY.ico}, {COMPANY.registerSk}.</div>
         </div>
       </footer>
       <CookieBar />

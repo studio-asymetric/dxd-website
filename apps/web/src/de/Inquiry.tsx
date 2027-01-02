@@ -91,7 +91,7 @@ export function Inquiry() {
           <div className="fld"><label htmlFor={`${uid}phone`}>Telefon</label><input id={`${uid}phone`} name="phone" type="tel" maxLength={40} autoComplete="tel" required /></div>
         </div>
         <div className="fld"><label htmlFor={`${uid}notes`}>Anmerkungen (optional)</label><textarea id={`${uid}notes`} name="notes" rows={4} maxLength={2000} /></div>
-        <label className="check"><input type="checkbox" name="consent" required /><span>Ich bin einverstanden, dass meine Angaben zur Bearbeitung dieser Anfrage gespeichert und verwendet werden (<Link to="/datenschutz" target="_blank">Datenschutz</Link>).</span></label>
+        <label className="check"><input type="checkbox" name="consent" required /><span>Ich habe zur Kenntnis genommen, wie DXD meine Angaben zur Bearbeitung dieser Anfrage verarbeitet (<Link to="/datenschutz" target="_blank">Datenschutz</Link>).</span></label>
         {err && <div className="msg err" role="alert">{err}</div>}
         <button className="btn big" disabled={busy}>{busy ? "Wird gesendet…" : "Anfrage senden"}</button>
       </form>
